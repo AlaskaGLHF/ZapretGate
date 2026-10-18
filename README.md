@@ -15,14 +15,33 @@
 
 ---
 
+## 📸 Интерфейс приложения
+
+<p align="center">
+  <img src="https://i.imgur.com/nc9grwQ.png" alt="Главная страница ZapretGate" width="700"/>
+  <br><em>Главная панель управления обходом</em>
+</p>
+
+<p align="center">
+  <img src="https://i.imgur.com/eTMz1Ec.png" alt="Страница сервиса ZapretGate" width="700"/>
+  <br><em>Вкладка «Сервис»: тестирование, фильтры и кастомные фейк-пакеты</em>
+</p>
+
+<p align="center">
+  <img src="https://i.imgur.com/j2yZAgK.png" alt="Страница настроек ZapretGate" width="700"/>
+  <br><em>Вкладка «Настройки»: темы оформления, автозапуск и обновление компонентов</em>
+</p>
+
+---
+
 ## 🛡️ Проверка на VirusTotal
 
 Чтобы у вас не было сомнений в безопасности, вот отчёты о проверке финальных сборок установщика:
 
-| Вариант сборки | SHA-256 / Ссылка на отчёт                                                                                                                                                                                      |
-|:--- |:---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| **Установщик (Обычный)** | `9294201fb304c45b5521a95143e916c61305af527dd8e1ef0c7d72b54d75414d`<br>[Посмотреть отчёт на VirusTotal](https://www.virustotal.com/gui/file/9294201fb304c45b5521a95143e916c61305af527dd8e1ef0c7d72b54d75414d) |
-| **Установщик (Self-contained)** | `e35c2a2acea2d1f6baac830faea00c9a6373df69d0f0c1e76940b3175ba3072f`<br>[Посмотреть отчёт на VirusTotal](https://www.virustotal.com/gui/file/e35c2a2acea2d1f6baac830faea00c9a6373df69d0f0c1e76940b3175ba3072f)   |
+| Вариант сборки | SHA-256 / Ссылка на отчёт |
+|:--- |:--- |
+| **Установщик (Обычный)** | `9294201fb304c45b5521a95143e916c61305af527dd8e1ef0c7d72b54d75414d`<br>👉 [Посмотреть отчёт на VirusTotal](https://www.virustotal.com/gui/file/9294201fb304c45b5521a95143e916c61305af527dd8e1ef0c7d72b54d75414d) |
+| **Установщик (Self-contained)** | `e35c2a2acea2d1f6baac830faea00c9a6373df69d0f0c1e76940b3175ba3072f`<br>👉 [Посмотреть отчёт на VirusTotal](https://www.virustotal.com/gui/file/e35c2a2acea2d1f6baac830faea00c9a6373df69d0f0c1e76940b3175ba3072f) |
 
 > [!NOTE]
 > Если вы скачали сборку из [официального релиза](https://github.com/AlaskaGLHF/ZapretGate/releases/latest), её хеш должен совпадать с одним из указанных выше. Это гарантия того, что файл не был подменён по пути.
@@ -215,4 +234,4 @@ ZapretGate — это визуальная обёртка (GUI) для утил�
 
 ## ⚖️ Лицензия
 
-Проект распространяется на условиях лицензии [MIT](./LICENSE).
+Проект распространяется на условиях лицензии [MIT](https://github.com/AlaskaGLHF/ZapretGate/blob/main/LICENSE).
