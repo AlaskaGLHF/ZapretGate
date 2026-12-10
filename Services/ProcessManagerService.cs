@@ -8,24 +8,9 @@ public partial class ProcessManagerService : IProcessManagerService
 {
     private Process? _hostProcess;
     private readonly object _lock = new();
+    private static readonly string[] WinwsProcessNames = { "winws", "winws2" };
 
-    public bool IsRunning
-    {
-        
-        get
-        {
-            
-            var list = Process.GetProcessesByName("winws");
-            var running = list.Length > 0;
-            foreach (var p in list)
-            {
-                p.Dispose();
-            }
-            return running;
-            
-        }
-        
-    }
+    public bool IsRunning => WinwsProcessHelper.IsAnyRunning();
 
     public event Action<string>? OutputDataReceived;
     public event Action<string>? ErrorDataReceived;
@@ -51,7 +36,7 @@ public partial class ProcessManagerService : IProcessManagerService
         var workDir = Path.GetDirectoryName(batFilePath)
             ?? throw new DirectoryNotFoundException("Рабочая папка не найдена.");
 
-        KillAllWinwsProcesses();
+        WinwsProcessHelper.KillAll();
 
         var startInfo = new ProcessStartInfo
         {
@@ -117,7 +102,7 @@ public partial class ProcessManagerService : IProcessManagerService
         {
             
             await Task.Delay(200);
-            WindowHider.HideProcessWindows("winws");
+            WindowHider.HideProcessWindows(WinwsProcessNames);
             WindowHider.HideProcessWindows("cmd");
 
             if (IsRunning)
@@ -131,7 +116,7 @@ public partial class ProcessManagerService : IProcessManagerService
         }
 
         // Повторный сброс навсякий случай
-        WindowHider.HideProcessWindows("winws");
+        WindowHider.HideProcessWindows(WinwsProcessNames);
 
         if (!started)
         {
@@ -158,8 +143,8 @@ public partial class ProcessManagerService : IProcessManagerService
         while (IsRunning)
         {
             
-            WindowHider.HideProcessWindows("winws");
-            await Task.Delay(1000);
+            WindowHider.HideProcessWindows(WinwsProcessNames);
+            await Task.Delay(10000);
             
         }
 
@@ -204,7 +189,7 @@ public partial class ProcessManagerService : IProcessManagerService
                 }
             }
 
-            KillAllWinwsProcesses();
+            WinwsProcessHelper.KillAll();
             
         });
 
@@ -215,32 +200,6 @@ public partial class ProcessManagerService : IProcessManagerService
             ProcessExited?.Invoke();
             
         });
-    }
-
-    private static void KillAllWinwsProcesses()
-    {
-        foreach (var proc in Process.GetProcessesByName("winws"))
-        {
-            try
-            {
-                
-                proc.Kill();
-                proc.WaitForExit(500);
-                
-            }
-            catch
-            {
-                
-                // ignored
-                
-            }
-            finally
-            {
-                
-                proc.Dispose();
-                
-            }
-        }
     }
 
     public void Dispose()

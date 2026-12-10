@@ -51,7 +51,7 @@ public partial class MainViewModel : ObservableObject
     private int _selectedIpSetModeIndex; // 0 - Loaded, 1 - None, 2 - Any
 
     [ObservableProperty]
-    private string _filterStatusMessage = string.Empty;
+    private int _selectedYoutubeWsIndex; // 0 - Отключен, 1 - ws-fake, 2 - ws-disorder, 3 - ws-disorder2
 
     public bool CanChangeSettings => !IsRunning && !IsStarting;
 
@@ -120,6 +120,14 @@ public partial class MainViewModel : ObservableObject
             _ => 0
         };
 
+        SelectedYoutubeWsIndex = state.YoutubeWsMode switch
+        {
+            "disabled" => 0,
+            "ws-fake" => 1,
+            "ws-disorder2" => 3,
+            _ => 2
+        };
+
         _isInitializingFeatures = false;
     }
 
@@ -147,17 +155,13 @@ public partial class MainViewModel : ObservableObject
             _ => "Отключен"
         };
 
-        FilterStatusMessage = IsRunning 
-            ? "Игровой фильтр сохранен. Нажмите на замок для перезапуска обхода." 
-            : "Игровой фильтр сохранен.";
-
         _toastService.Show(
             "Игровой фильтр",
             IsRunning 
-                ? $"Режим: {modeTitle}. Нажмите на замок для перезапуска обхода." 
-                : $"Режим изменён на: {modeTitle}.",
+                ? $"Режим: {modeTitle}. Чтобы изменения вступили в силу, перезапустите обход." 
+                : $"Режим изменён на: {modeTitle}. Изменения применятся при следующем запуске.",
             new SymbolIcon(SymbolRegular.Games24),
-            timeoutSeconds: 3
+            timeoutSeconds: 4
         );
     }
 
@@ -181,17 +185,45 @@ public partial class MainViewModel : ObservableObject
             _ => "LOADED (Активен)"
         };
 
-        FilterStatusMessage = IsRunning 
-            ? "IPSet сохранен. Нажмите на замок для перезапуска обхода." 
-            : $"IPSet переключен в: {mode.ToUpperInvariant()}";
-
         _toastService.Show(
             "Фильтрация IPSet",
             IsRunning 
-                ? $"Режим: {modeTitle}. Нажмите на замок для перезапуска обхода." 
-                : $"Режим переключен на: {modeTitle}.",
+                ? $"Режим: {modeTitle}. Чтобы изменения вступили в силу, перезапустите обход." 
+                : $"Режим переключен на: {modeTitle}. Изменения применятся при следующем запуске.",
             new SymbolIcon(SymbolRegular.Filter24),
-            timeoutSeconds: 3
+            timeoutSeconds: 4
+        );
+    }
+
+    partial void OnSelectedYoutubeWsIndexChanged(int value)
+    {
+        if (_isInitializingFeatures) return;
+
+        string mode = value switch
+        {
+            0 => "disabled",
+            1 => "ws-fake",
+            3 => "ws-disorder2",
+            _ => "ws-disorder"
+        };
+
+        _tools.SetYoutubeWsMode(mode);
+
+        string modeTitle = value switch
+        {
+            1 => "WS-Fake",
+            3 => "WS-Disorder 2",
+            0 => "Отключён",
+            _ => "WS-Disorder"
+        };
+
+        _toastService.Show(
+            "YouTube WS",
+            IsRunning
+                ? $"Режим: {modeTitle}. Чтобы изменения вступили в силу, перезапустите обход."
+                : $"Режим изменён на: {modeTitle}. Изменения применятся при следующем запуске.",
+            new SymbolIcon(SymbolRegular.PlayCircle24),
+            timeoutSeconds: 4
         );
     }
 

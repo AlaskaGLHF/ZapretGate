@@ -3,77 +3,87 @@
                  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                  xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
                  Title="Первый запуск — ZapretGate"
-                 Height="540"
-                 Width="580"
+                 Height="560"
+                 Width="600"
                  ResizeMode="NoResize"
                  WindowStyle="None"
                  WindowBackdropType="None"
-                 Background="#0D0D0D"
+                 Background="{DynamicResource ApplicationBackgroundBrush}"
                  WindowStartupLocation="CenterScreen"
                  MouseLeftButtonDown="Window_MouseLeftButtonDown">
 
-    <Border Background="#18181B"
-            BorderBrush="#27272A"
-            BorderThickness="1"
-            CornerRadius="14"
-            Margin="12"
-            Padding="32">
+    <Border Style="{StaticResource Card}" Margin="14" Padding="36,32">
         <Grid>
+            <!-- Шаг 1 -->
             <StackPanel x:Name="Step1Panel" VerticalAlignment="Center">
-                <Border Width="64" Height="64" CornerRadius="32" Background="#232326" HorizontalAlignment="Center" Margin="0,0,0,16">
-                    <ui:SymbolIcon Symbol="FolderOpen24" FontSize="28" Foreground="#FFFFFF" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                <Border Style="{StaticResource IconChip}" Width="64" Height="64" CornerRadius="20"
+                        HorizontalAlignment="Center" Margin="0,0,0,20">
+                    <ui:SymbolIcon Symbol="FolderOpen24" FontSize="28" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                   Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" />
                 </Border>
-                
-                <TextBlock Text="Добро пожаловать в ZapretGate" FontSize="20" FontWeight="SemiBold" Foreground="#FFFFFF" HorizontalAlignment="Center" Margin="0,0,0,6" />
-                <TextBlock Text="Для начала работы укажите корневой каталог утилиты zapret-discord-youtube." 
-                           FontSize="12" 
-                           Foreground="#A1A1AA" 
+
+                <TextBlock Text="Добро пожаловать в ZapretGate" FontSize="21" FontWeight="SemiBold"
+                           HorizontalAlignment="Center" Margin="0,0,0,8"
+                           Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                <TextBlock Text="Для начала работы укажите корневой каталог утилиты zapret-discord-youtube."
+                           FontSize="12.5"
+                           Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                            TextAlignment="Center"
                            TextWrapping="Wrap"
-                           Margin="0,0,0,24" />
+                           LineHeight="19"
+                           Margin="0,0,0,26" />
 
                 <ui:Button x:Name="BtnBrowseFirstRun"
-                           Content="Выбрать папку с Zapret..." 
-                           Appearance="Secondary"
+                           Content="Выбрать папку с Zapret…"
+                           Icon="{ui:SymbolIcon Symbol=FolderOpen24}"
+                           Appearance="Primary"
                            HorizontalAlignment="Center"
-                           Height="38"
-                           Padding="20,0"
-                           Click="BtnBrowseFirstRun_Click" 
+                           Height="40"
+                           Padding="22,0"
+                           Click="BtnBrowseFirstRun_Click"
                            Margin="0,0,0,16" />
 
                 <TextBlock x:Name="TxtFirstRunStatus"
-                           FontSize="12" 
-                           HorizontalAlignment="Center" 
+                           FontSize="12"
+                           HorizontalAlignment="Center"
                            TextAlignment="Center"
                            TextWrapping="Wrap"
+                           Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                            Visibility="Collapsed"
                            Margin="0,0,0,20" />
-                
+
                 <ui:Button x:Name="BtnNextStep"
-                           Content="Продолжить" 
+                           Content="Продолжить"
                            Appearance="Primary"
                            Visibility="Collapsed"
                            HorizontalAlignment="Center"
                            Width="200"
-                           Height="38"
+                           Height="40"
                            Click="BtnNextStep_Click" />
             </StackPanel>
-            
+
+            <!-- Шаг 2 -->
             <StackPanel x:Name="Step2Panel" VerticalAlignment="Center" Visibility="Collapsed">
-                <Border Width="64" Height="64" CornerRadius="32" Background="#232326" HorizontalAlignment="Center" Margin="0,0,0,16">
-                    <ui:SymbolIcon Symbol="Rocket24" FontSize="28" Foreground="#FFFFFF" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                <Border Style="{StaticResource IconChip}" Width="64" Height="64" CornerRadius="20"
+                        HorizontalAlignment="Center" Margin="0,0,0,20">
+                    <ui:SymbolIcon Symbol="Rocket24" FontSize="28" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                   Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" />
                 </Border>
 
-                <TextBlock Text="Настройка завершена" FontSize="20" FontWeight="SemiBold" Foreground="#FFFFFF" HorizontalAlignment="Center" Margin="0,0,0,6" />
-                <TextBlock Text="Каталог успешно подключен. Перед началом работы настоятельно рекомендуется ознакомиться с документацией." 
-                           FontSize="12" 
-                           Foreground="#A1A1AA" 
+                <TextBlock Text="Настройка завершена" FontSize="21" FontWeight="SemiBold"
+                           HorizontalAlignment="Center" Margin="0,0,0,8"
+                           Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                <TextBlock Text="Каталог успешно подключён. Перед началом работы настоятельно рекомендуется ознакомиться с документацией."
+                           FontSize="12.5"
+                           Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                            TextAlignment="Center"
                            TextWrapping="Wrap"
-                           Margin="0,0,0,20" />
-                
-                <Border Background="#0D0D0D" BorderBrush="#27272A" BorderThickness="1" CornerRadius="8" Padding="14" Margin="0,0,0,16">
-                    <TextBlock FontSize="12" TextAlignment="Center" Foreground="#E4E4E7" TextWrapping="Wrap">
+                           LineHeight="19"
+                           Margin="0,0,0,22" />
+
+                <Border Style="{StaticResource InnerWell}" Margin="0,0,0,18">
+                    <TextBlock FontSize="12" TextAlignment="Center" TextWrapping="Wrap" LineHeight="18"
+                               Foreground="{DynamicResource TextFillColorSecondaryBrush}">
                         <Run Text="Пожалуйста, перед использованием прочитайте " />
                         <Hyperlink NavigateUri="https://github.com/AlaskaGLHF/ZapretGate#readme" RequestNavigate="Hyperlink_RequestNavigate">
                             <Run Text="README.md" />
@@ -81,21 +91,21 @@
                         <Run Text=" в репозитории проекта." />
                     </TextBlock>
                 </Border>
-                
+
                 <ui:Button x:Name="BtnRunTestFirstRun"
                            Content="Подобрать лучшую стратегию"
                            Icon="{ui:SymbolIcon Symbol=Flash24}"
                            Appearance="Secondary"
                            HorizontalAlignment="Stretch"
-                           Height="38"
+                           Height="40"
                            Click="BtnRunTestFirstRun_Click"
-                           Margin="0,0,0,14" />
-                
+                           Margin="0,0,0,12" />
+
                 <ui:Button x:Name="BtnContinueFirstRun"
-                           Content="Перейти в приложение" 
+                           Content="Перейти в приложение"
                            Appearance="Primary"
                            HorizontalAlignment="Stretch"
-                           Height="38"
+                           Height="40"
                            Click="BtnContinueFirstRun_Click" />
             </StackPanel>
         </Grid>

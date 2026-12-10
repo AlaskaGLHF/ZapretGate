@@ -5,257 +5,376 @@
       xmlns:viewModels="clr-namespace:ZapretGate.ViewModels"
       Title="Сервис"
       Background="Transparent"
+      ScrollViewer.CanContentScroll="False"
       d:DataContext="{d:DesignInstance viewModels:ServiceViewModel}"
       xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
       xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
       mc:Ignorable="d">
 
     <Grid Background="Transparent">
-        <StackPanel Margin="36,16,36,40" 
-                    VerticalAlignment="Top" 
-                    HorizontalAlignment="Stretch">
-                
-            <!-- Тестирование и автоподбор -->
-            <Border Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
-                    CornerRadius="10"
-                    Padding="20,16"
-                    BorderThickness="1"
-                    BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
-                    Margin="0,0,0,14">
-                <StackPanel>
-                    <StackPanel Orientation="Horizontal">
-                        <TextBlock Text="Тестирование и автоподбор стратегий" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
-                    </StackPanel>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
 
-                    <TextBlock Text="Автоматический перебор всех конфигураций zapret с замером реального пинга до серверов YouTube и голосовых шлюзов Discord."
-                               FontSize="12" Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" Margin="0,4,0,12" />
+        <StackPanel Grid.Row="0" Margin="32,16,28,0">
+            <TextBlock Text="Сервис" Style="{StaticResource PageTitle}" />
+            <TextBlock Text="Тестирование стратегий, фильтры, диагностика и обслуживание компонентов"
+                       Style="{StaticResource PageSubtitle}" />
+        </StackPanel>
 
-                    <StackPanel Orientation="Horizontal">
-                        <ui:Button Content="Стандартный тест (HTTP/Ping)" 
-                                   Icon="{ui:SymbolIcon Symbol=PlayCircle24}"
-                                   Appearance="Primary"
-                                   Command="{Binding RunStandardTestCommand}"
-                                   Height="36"
-                                   Margin="0,0,10,0" />
+        <ScrollViewer Grid.Row="1" Style="{StaticResource PageScroll}">
+            <StackPanel>
 
-                        <ui:Button Content="DPI Checker (TCP 16-20)" 
-                                   Icon="{ui:SymbolIcon Symbol=ShieldCheckmark24}"
-                                   Appearance="Secondary"
-                                   Command="{Binding RunDpiCheckerCommand}"
-                                   Height="36" />
-                    </StackPanel>
-                </StackPanel>
-            </Border>
-            
-            <!-- Рекомендованная стратегия -->
-            <Border Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
-                    CornerRadius="10"
-                    Padding="18,14"
-                    BorderThickness="1"
-                    BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
-                    Margin="0,0,0,14">
-                <Grid>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="Auto" />
-                    </Grid.ColumnDefinitions>
-                    <StackPanel VerticalAlignment="Center">
-                        <TextBlock Text="Рекомендованная стратегия" FontSize="11" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
-                        <TextBlock Text="{Binding BestStrategyFound, TargetNullValue='Лучшая стратегия не выявлена', FallbackValue='Лучшая стратегия не выявлена'}" 
-                                   FontSize="15" FontWeight="Bold" Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" Margin="0,2,0,0" />
-                        <TextBlock Text="Стратегия с наименьшей задержкой отклика и стабильным прохождением DPI" FontSize="11" Foreground="{DynamicResource TextFillColorTertiaryBrush}" Margin="0,2,0,0" TextWrapping="Wrap" />
-                    </StackPanel>
-                    <ui:Button Grid.Column="1" Content="Выбрать для обхода" Appearance="Secondary" Command="{Binding ApplyBestStrategyCommand}" VerticalAlignment="Center" />
-                </Grid>
-            </Border>
-
-            <!-- Кастомные порты игрового фильтра -->
-            <Border Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
-                    CornerRadius="10"
-                    Padding="18,14"
-                    BorderThickness="1"
-                    BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
-                    Margin="0,0,0,14">
-                <StackPanel>
-                    <TextBlock Text="Кастомные порты игрового фильтра" FontWeight="SemiBold" FontSize="13" Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
-                    <TextBlock Text="Укажите диапазоны портов через запятую (например: 1024-65535, 27000-27030), которые будут исключены из фильтрации." 
-                               FontSize="11" Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" Margin="0,2,0,10" />
-
+                <!-- Тестирование и автоподбор -->
+                <Border Style="{StaticResource Card}">
                     <Grid>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
 
-                        <ui:TextBox Grid.Column="0"
-                                    Text="{Binding CustomGamePorts, UpdateSourceTrigger=PropertyChanged}"
-                                    PlaceholderText="1024-65535"
-                                    VerticalAlignment="Center"
-                                    Margin="0,0,10,0" />
+                        <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,18,0">
+                            <TextBlock Text="Тестирование и автоподбор" Style="{StaticResource CardTitle}" />
+                            <TextBlock Style="{StaticResource CardHint}"
+                                       Text="Перебор всех конфигураций zapret с замером реального пинга до серверов YouTube и голосовых шлюзов Discord." />
+                        </StackPanel>
 
-                        <ui:Button Grid.Column="1"
-                                   Content="Сохранить порты"
-                                   Appearance="Secondary"
-                                   Command="{Binding SaveCustomPortsCommand}"
-                                   VerticalAlignment="Center" />
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                            <ui:Button Content="Стандартный тест"
+                                       Icon="{ui:SymbolIcon Symbol=PlayCircle24}"
+                                       Appearance="Primary"
+                                       Command="{Binding RunStandardTestCommand}"
+                                       Height="36" Margin="0,0,8,0" />
+                            <ui:Button Content="DPI Checker"
+                                       Icon="{ui:SymbolIcon Symbol=ShieldCheckmark24}"
+                                       Appearance="Secondary"
+                                       Command="{Binding RunDpiCheckerCommand}"
+                                       Height="36" />
+                        </StackPanel>
                     </Grid>
-                </StackPanel>
-            </Border>
-            
-            <!-- Подмена активных фейк-пакетов -->
-            <Border Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
-                    CornerRadius="10"
-                    Padding="18,14"
-                    BorderThickness="1"
-                    BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
-                    Margin="0,0,0,14">
-                <StackPanel>
-                    <TextBlock Text="Подмена активных фейк-пакетов (Active Fakes)" FontWeight="SemiBold" Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
-                    <TextBlock Text="Если провайдер научился распознавать сигнатуру обхода, выберите альтернативный бинарный фейк из папки bin/" FontSize="11" Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" Margin="0,2,0,12" />
+                </Border>
 
+                <!-- Рекомендованная стратегия -->
+                <Border Style="{StaticResource Card}">
                     <Grid>
                         <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
                             <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="12" />
-                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
 
-                        <Border Grid.Column="0" Background="{DynamicResource ControlFillColorDefaultBrush}" CornerRadius="8" Padding="12" BorderThickness="1" BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}">
-                            <StackPanel>
-                                <TextBlock Text="Discord UDP Fake" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
-                                <TextBlock Text="{Binding CurrentDiscordFake, StringFormat='Текущий: {0}'}" FontSize="10" Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" Margin="0,2,0,8" />
-                                <Grid>
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="Auto" />
-                                    </Grid.ColumnDefinitions>
-                                    <ComboBox ItemsSource="{Binding AvailableFakeFiles}" SelectedItem="{Binding SelectedDiscordFakeFile}" HorizontalAlignment="Stretch" Margin="0,0,8,0" />
-                                    <ui:Button Grid.Column="1" Content="Задать" Appearance="Primary" Command="{Binding ApplyDiscordFakeCommand}" />
-                                </Grid>
-                            </StackPanel>
+                        <Border Grid.Column="0" Style="{StaticResource IconChip}"
+                                Width="40" Height="40" Margin="0,0,14,0" VerticalAlignment="Center">
+                            <ui:SymbolIcon Symbol="Trophy24" FontSize="18"
+                                           HorizontalAlignment="Center" VerticalAlignment="Center"
+                                           Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" />
                         </Border>
 
-                        <Border Grid.Column="2" Background="{DynamicResource ControlFillColorDefaultBrush}" CornerRadius="8" Padding="12" BorderThickness="1" BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}">
-                            <StackPanel>
-                                <TextBlock Text="GameFilter UDP Fake" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
-                                <TextBlock Text="{Binding CurrentGameFake, StringFormat='Текущий: {0}'}" FontSize="10" Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" Margin="0,2,0,8" />
-                                <Grid>
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="Auto" />
-                                    </Grid.ColumnDefinitions>
-                                    <ComboBox ItemsSource="{Binding AvailableFakeFiles}" SelectedItem="{Binding SelectedGameFakeFile}" HorizontalAlignment="Stretch" Margin="0,0,8,0" />
-                                    <ui:Button Grid.Column="1" Content="Задать" Appearance="Primary" Command="{Binding ApplyGameFakeCommand}" />
-                                </Grid>
-                            </StackPanel>
-                        </Border>
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,16,0">
+                            <TextBlock Text="Рекомендованная стратегия" Style="{StaticResource Caption}" />
+                            <TextBlock Text="{Binding BestStrategyFound, TargetNullValue='Лучшая стратегия не выявлена', FallbackValue='Лучшая стратегия не выявлена'}"
+                                       FontSize="15" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,3,0,0"
+                                       Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" />
+                            <TextBlock Text="Наименьшая задержка отклика и стабильное прохождение DPI"
+                                       Style="{StaticResource Caption}" Margin="0,3,0,0" />
+                        </StackPanel>
+
+                        <ui:Button Grid.Column="2" Content="Выбрать для обхода" Appearance="Secondary"
+                                   Command="{Binding ApplyBestStrategyCommand}" VerticalAlignment="Center" />
                     </Grid>
-                </StackPanel>
-            </Border>
-            
-            <!-- Пользовательские списки -->
-            <Border Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
-                    CornerRadius="10"
-                    Padding="18,14"
-                    BorderThickness="1"
-                    BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
-                    Margin="0,0,0,14">
-                <StackPanel>
-                    <TextBlock Text="Пользовательские списки (Lists)" FontWeight="SemiBold" Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
-                    <TextBlock Text="Быстрое редактирование персональных доменов и исключений в текстовом редакторе." FontSize="11" Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" Margin="0,2,0,10" />
-                    
-                    <WrapPanel Orientation="Horizontal">
-                        <ui:Button Content="Свои домены (list-general-user)" 
-                                   Icon="{ui:SymbolIcon Symbol=DocumentBulletList24}"
-                                   Appearance="Secondary"
-                                   Command="{Binding OpenUserListCommand}" 
-                                   CommandParameter="list-general-user.txt"
-                                   Margin="0,0,8,8" />
-
-                        <ui:Button Content="Исключения доменов (list-exclude-user)" 
-                                   Icon="{ui:SymbolIcon Symbol=DismissCircle24}"
-                                   Appearance="Secondary"
-                                   Command="{Binding OpenUserListCommand}" 
-                                   CommandParameter="list-exclude-user.txt"
-                                   Margin="0,0,8,8" />
-
-                        <ui:Button Content="Исключения IP (ipset-exclude-user)" 
-                                   Icon="{ui:SymbolIcon Symbol=ShieldDismiss24}"
-                                   Appearance="Secondary"
-                                   Command="{Binding OpenUserListCommand}" 
-                                   CommandParameter="ipset-exclude-user.txt"
-                                   Margin="0,0,0,8" />
-                    </WrapPanel>
-                </StackPanel>
-            </Border>
-            
-            <!-- Диагностика, Кэш, Hosts -->
-            <Grid Margin="0,0,0,14">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="10" />
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="10" />
-                    <ColumnDefinition Width="*" />
-                </Grid.ColumnDefinitions>
-
-                <Border Grid.Column="0" Background="{DynamicResource CardBackgroundFillColorDefaultBrush}" CornerRadius="10" Padding="14" BorderThickness="1" BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}">
-                    <StackPanel>
-                        <TextBlock Text="Диагностика" FontWeight="SemiBold" Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
-                        <TextBlock Text="Проверка служб BFE, WinDivert, AdGuard и VPN." FontSize="11" Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" Margin="0,4,0,10" />
-                        <ui:Button Content="Проверить" Appearance="Secondary" HorizontalAlignment="Stretch" Command="{Binding RunDiagnosticsCommand}" />
-                    </StackPanel>
                 </Border>
 
-                <Border Grid.Column="2" Background="{DynamicResource CardBackgroundFillColorDefaultBrush}" CornerRadius="10" Padding="14" BorderThickness="1" BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}">
-                    <StackPanel>
-                        <TextBlock Text="Кэш Discord" FontWeight="SemiBold" Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
-                        <TextBlock Text="Сброс повреждённого кэша и голосовых шлюзов RTC." FontSize="11" Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" Margin="0,4,0,10" />
-                        <ui:Button Content="Очистить" Appearance="Secondary" HorizontalAlignment="Stretch" Command="{Binding ClearDiscordCacheCommand}" />
-                    </StackPanel>
-                </Border>
-
-                <Border Grid.Column="4" Background="{DynamicResource CardBackgroundFillColorDefaultBrush}" CornerRadius="10" Padding="14" BorderThickness="1" BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}">
-                    <StackPanel>
-                        <TextBlock Text="Файл Hosts" FontWeight="SemiBold" Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
-                        <TextBlock Text="Проверка и добавление официальных зеркал обхода." FontSize="11" Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" Margin="0,4,0,10" />
-                        <ui:Button Content="Обновить Hosts" Appearance="Secondary" HorizontalAlignment="Stretch" Command="{Binding UpdateHostsFileCommand}" />
-                    </StackPanel>
-                </Border>
-            </Grid>
-            
-            <!-- IPSet и автообновление -->
-            <Border Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
-                    CornerRadius="10"
-                    Padding="18,14"
-                    BorderThickness="1"
-                    BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}">
+                <!-- === Два столбца: тонкая настройка слева, обслуживание справа === -->
                 <Grid>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="Auto" />
-                        <ColumnDefinition Width="12" />
-                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="14" />
+                        <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
-                    
-                    <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,12,0">
-                        <TextBlock Text="Списки IPSet и автообновление zapret" FontWeight="Medium" Foreground="{DynamicResource TextFillColorPrimaryBrush}" TextWrapping="Wrap" />
-                        <TextBlock Text="Загрузка свежего списка ipset-all.txt и проверка новых релизов с GitHub." FontSize="11" Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" Margin="0,2,0,0" />
-                    </StackPanel>
 
-                    <ui:ToggleSwitch Grid.Column="1" 
-                                     Content="Автопроверка" 
-                                     IsChecked="{Binding IsAutoUpdateEnabled, Mode=TwoWay}" 
-                                     VerticalAlignment="Center" />
+                    <!-- Кастомные порты игрового фильтра -->
+                    <Border Grid.Column="0" Style="{StaticResource Card}" Margin="0,0,0,14" VerticalAlignment="Stretch">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="*" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
 
-                    <ui:Button Grid.Column="3" 
-                               Content="Обновить IPSet" 
-                               Appearance="Secondary" 
-                               Command="{Binding UpdateIpSetListCommand}" 
-                               VerticalAlignment="Center" />
+                            <StackPanel Grid.Row="0">
+                                <TextBlock Text="Порты игрового фильтра" Style="{StaticResource CardTitle}" />
+                                <TextBlock Style="{StaticResource CardHint}" Margin="0,4,0,14"
+                                           Text="Для режима «Свои диапазоны». Несколько значений — через запятую: 27015-27030, 3478." />
+                            </StackPanel>
+
+                            <Grid Grid.Row="1" VerticalAlignment="Top">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="10" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+
+                                <StackPanel Grid.Column="0">
+                                    <TextBlock Text="TCP" Style="{StaticResource FieldLabel}" />
+                                    <ui:TextBox Text="{Binding CustomGamePortsTcp, UpdateSourceTrigger=PropertyChanged}"
+                                                PlaceholderText="1024-65535" />
+                                </StackPanel>
+
+                                <StackPanel Grid.Column="2">
+                                    <TextBlock Text="UDP" Style="{StaticResource FieldLabel}" />
+                                    <ui:TextBox Text="{Binding CustomGamePortsUdp, UpdateSourceTrigger=PropertyChanged}"
+                                                PlaceholderText="1024-65535" />
+                                </StackPanel>
+                            </Grid>
+
+                            <Grid Grid.Row="2" Margin="0,14,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+
+                                <TextBlock Grid.Column="0" VerticalAlignment="Center" FontSize="11"
+                                           TextWrapping="Wrap"
+                                           Foreground="{DynamicResource TextFillColorTertiaryBrush}">
+                                    <Run Text="Сейчас: " />
+                                    <Run Text="{Binding CustomGamePorts, Mode=OneWay}" />
+                                </TextBlock>
+
+                                <ui:Button Grid.Column="1" Content="Сохранить"
+                                           Appearance="Secondary"
+                                           Command="{Binding SaveCustomPortsCommand}"
+                                           Height="32" Margin="10,0,0,0" VerticalAlignment="Center" />
+                            </Grid>
+                        </Grid>
+                    </Border>
+
+                    <!-- Подмена активных фейк-пакетов -->
+                    <Border Grid.Column="2" Style="{StaticResource Card}" Margin="0,0,0,14" VerticalAlignment="Stretch">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="*" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+
+                            <StackPanel Grid.Row="0">
+                                <TextBlock Text="Подмена фейк-пакетов" Style="{StaticResource CardTitle}" />
+                                <TextBlock Style="{StaticResource CardHint}" Margin="0,4,0,14"
+                                           Text="Если провайдер распознаёт сигнатуру обхода, выберите другой бинарный фейк из папки bin/." />
+                            </StackPanel>
+
+                            <StackPanel Grid.Row="1" VerticalAlignment="Top">
+                                <TextBlock Text="Discord UDP" Style="{StaticResource FieldLabel}" />
+                                <Grid Margin="0,0,0,4">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <ComboBox Grid.Column="0" ItemsSource="{Binding AvailableFakeFiles}"
+                                              SelectedItem="{Binding SelectedDiscordFakeFile}"
+                                              HorizontalAlignment="Stretch" Margin="0,0,8,0" />
+                                    <ui:Button Grid.Column="1" Content="Задать" Appearance="Secondary"
+                                               Command="{Binding ApplyDiscordFakeCommand}" />
+                                </Grid>
+                                <TextBlock Text="{Binding CurrentDiscordFake, StringFormat='Активен: {0}'}"
+                                           FontSize="10" TextTrimming="CharacterEllipsis"
+                                           Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
+                            </StackPanel>
+
+                            <StackPanel Grid.Row="2" VerticalAlignment="Bottom" Margin="0,12,0,0">
+                                <TextBlock Text="GameFilter UDP" Style="{StaticResource FieldLabel}" />
+                                <Grid Margin="0,0,0,4">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <ComboBox Grid.Column="0" ItemsSource="{Binding AvailableFakeFiles}"
+                                              SelectedItem="{Binding SelectedGameFakeFile}"
+                                              HorizontalAlignment="Stretch" Margin="0,0,8,0" />
+                                    <ui:Button Grid.Column="1" Content="Задать" Appearance="Secondary"
+                                               Command="{Binding ApplyGameFakeCommand}" />
+                                </Grid>
+                                <TextBlock Text="{Binding CurrentGameFake, StringFormat='Активен: {0}'}"
+                                           FontSize="10" TextTrimming="CharacterEllipsis"
+                                           Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
+                            </StackPanel>
+                        </Grid>
+                    </Border>
                 </Grid>
-            </Border>
 
-        </StackPanel>
+                <!-- Пользовательские списки -->
+                <Border Style="{StaticResource Card}">
+                    <StackPanel>
+                        <TextBlock Text="Пользовательские списки" Style="{StaticResource CardTitle}" />
+                        <TextBlock Style="{StaticResource CardHint}" Margin="0,4,0,14"
+                                   Text="Быстрое редактирование персональных доменов и исключений. Эти файлы не перезаписываются при обновлении репозитория." />
+
+                        <WrapPanel Orientation="Horizontal">
+                            <ui:Button Content="Свои домены"
+                                       Icon="{ui:SymbolIcon Symbol=DocumentBulletList24}"
+                                       Appearance="Secondary"
+                                       Command="{Binding OpenUserListCommand}"
+                                       CommandParameter="list-general-user.txt"
+                                       Margin="0,0,8,0" />
+
+                            <ui:Button Content="Исключения доменов"
+                                       Icon="{ui:SymbolIcon Symbol=DismissCircle24}"
+                                       Appearance="Secondary"
+                                       Command="{Binding OpenUserListCommand}"
+                                       CommandParameter="list-exclude-user.txt"
+                                       Margin="0,0,8,0" />
+
+                            <ui:Button Content="Исключения IP"
+                                       Icon="{ui:SymbolIcon Symbol=ShieldDismiss24}"
+                                       Appearance="Secondary"
+                                       Command="{Binding OpenUserListCommand}"
+                                       CommandParameter="ipset-exclude-user.txt" />
+                        </WrapPanel>
+                    </StackPanel>
+                </Border>
+
+                <!-- Диагностика и обслуживание -->
+                <TextBlock Text="ДИАГНОСТИКА И ОБСЛУЖИВАНИЕ" Style="{StaticResource SectionTitle}" Margin="2,6,0,10" />
+
+                <Grid Margin="0,0,0,14">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="12" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="12" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+
+                    <Border Grid.Column="0" Style="{StaticResource Tile}">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="*" />
+                            </Grid.RowDefinitions>
+                            <StackPanel Grid.Row="0" Orientation="Horizontal">
+                                <Border Style="{StaticResource IconChip}" Width="34" Height="34" Margin="0,0,10,0">
+                                    <ui:SymbolIcon Symbol="ShieldCheckmark24" FontSize="15"
+                                                   HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                   Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" />
+                                </Border>
+                                <TextBlock Text="Диагностика" Style="{StaticResource CardTitle}" VerticalAlignment="Center" />
+                            </StackPanel>
+                            <StackPanel Grid.Row="1">
+                                <TextBlock Text="Службы BFE, WinDivert, AdGuard и VPN."
+                                           Style="{StaticResource CardHint}" Margin="0,10,0,12" />
+                                <ui:Button Content="Проверить" Appearance="Secondary" HorizontalAlignment="Stretch"
+                                           Command="{Binding RunDiagnosticsCommand}" />
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+
+                    <Border Grid.Column="2" Style="{StaticResource Tile}">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="*" />
+                            </Grid.RowDefinitions>
+                            <StackPanel Grid.Row="0" Orientation="Horizontal">
+                                <Border Style="{StaticResource IconChip}" Width="34" Height="34" Margin="0,0,10,0">
+                                    <ui:SymbolIcon Symbol="Delete24" FontSize="15"
+                                                   HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                   Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" />
+                                </Border>
+                                <TextBlock Text="Кэш Discord" Style="{StaticResource CardTitle}" VerticalAlignment="Center" />
+                            </StackPanel>
+                            <StackPanel Grid.Row="1">
+                                <TextBlock Text="Сброс повреждённого кэша и голосовых шлюзов RTC."
+                                           Style="{StaticResource CardHint}" Margin="0,10,0,12" />
+                                <ui:Button Content="Очистить" Appearance="Secondary" HorizontalAlignment="Stretch"
+                                           Command="{Binding ClearDiscordCacheCommand}" />
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+
+                    <Border Grid.Column="4" Style="{StaticResource Tile}">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="*" />
+                            </Grid.RowDefinitions>
+                            <StackPanel Grid.Row="0" Orientation="Horizontal">
+                                <Border Style="{StaticResource IconChip}" Width="34" Height="34" Margin="0,0,10,0">
+                                    <ui:SymbolIcon Symbol="DocumentSync24" FontSize="15"
+                                                   HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                   Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" />
+                                </Border>
+                                <TextBlock Text="Файл Hosts" Style="{StaticResource CardTitle}" VerticalAlignment="Center" />
+                            </StackPanel>
+                            <StackPanel Grid.Row="1">
+                                <TextBlock Text="Проверка и добавление официальных зеркал обхода."
+                                           Style="{StaticResource CardHint}" Margin="0,10,0,12" />
+                                <ui:Button Content="Обновить Hosts" Appearance="Secondary" HorizontalAlignment="Stretch"
+                                           Command="{Binding UpdateHostsFileCommand}" />
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+                </Grid>
+
+                <!-- Результат диагностики -->
+                <Border Margin="0,0,0,14">
+                    <Border.Style>
+                        <Style TargetType="Border" BasedOn="{StaticResource Card}">
+                            <Setter Property="Visibility" Value="Visible" />
+                            <Setter Property="Margin" Value="0,0,0,14" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding DiagnosticsResult}" Value="">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Border.Style>
+                    <StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+                            <ui:SymbolIcon Symbol="ShieldCheckmark24" FontSize="16"
+                                           Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" />
+                            <TextBlock Text="Результат диагностики" Style="{StaticResource CardTitle}"
+                                       Margin="9,0,0,0" VerticalAlignment="Center" />
+                        </StackPanel>
+                        <Border Style="{StaticResource InnerWell}">
+                            <TextBlock Text="{Binding DiagnosticsResult}" FontFamily="Consolas, Cascadia Mono" FontSize="11.5"
+                                       TextWrapping="Wrap" LineHeight="18"
+                                       Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                        </Border>
+                    </StackPanel>
+                </Border>
+
+                <!-- IPSet и автообновление -->
+                <Border Style="{StaticResource Card}">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="16" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+
+                        <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,16,0">
+                            <TextBlock Text="Списки IPSet и автообновление" Style="{StaticResource CardTitle}" />
+                            <TextBlock Text="Загрузка свежего ipset-all.txt и проверка новых релизов с GitHub."
+                                       Style="{StaticResource CardHint}" />
+                        </StackPanel>
+
+                        <ui:ToggleSwitch Grid.Column="1"
+                                         Content="Автопроверка"
+                                         IsChecked="{Binding IsAutoUpdateEnabled, Mode=TwoWay}"
+                                         VerticalAlignment="Center" />
+
+                        <ui:Button Grid.Column="3"
+                                   Content="Обновить IPSet"
+                                   Icon="{ui:SymbolIcon Symbol=ArrowDownload24}"
+                                   Appearance="Secondary"
+                                   Command="{Binding UpdateIpSetListCommand}"
+                                   VerticalAlignment="Center" />
+                    </Grid>
+                </Border>
+
+            </StackPanel>
+        </ScrollViewer>
     </Grid>
 </Page>

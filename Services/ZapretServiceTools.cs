@@ -21,7 +21,8 @@ public record ZapretFeaturesState(
     string IpsetStatus,
     string ActiveDiscordFake,
     string ActiveGameFake,
-    List<string> AvailableFakeFiles
+    List<string> AvailableFakeFiles,
+    string YoutubeWsMode
 );
 
 public class ZapretServiceTools
@@ -30,6 +31,19 @@ public class ZapretServiceTools
     private readonly IStrategyDiscoveryService _discoveryService;
     private static readonly HttpClient HttpClient = new() { Timeout = TimeSpan.FromSeconds(10) };
     private Process? _activeProcess;
+
+    private static readonly Regex AnsiRegex =
+        new(@"\x1B\[[^@-~]*[@-~]", RegexOptions.Compiled);
+
+    private static readonly Regex StepRegex =
+        new(@"\[(\d+)/(\d+)\]\s*([a-zA-Z0-9_\-\(\)\s\.]+)",
+            RegexOptions.Compiled | RegexOptions.IgnoreCase);
+
+    private static readonly Regex BestConfigRegex =
+        new(@"(?:Best\s*config|Best\s*strategy|Победитель)[:\s]+([a-zA-Z0-9_\-\(\)\s\.]+)",
+            RegexOptions.Compiled | RegexOptions.IgnoreCase);
+
+    private const string HostsMarker = "# Zapret hosts fix";
 
     public ZapretServiceTools(IConfigurationService configService, IStrategyDiscoveryService discoveryService)
     {
@@ -54,6 +68,8 @@ public class ZapretServiceTools
         IProgress<TestProgressReport> progress,
         CancellationToken ct)
     {
+        ct.ThrowIfCancellationRequested();
+
         var zapretDir = _configService.Settings.ZapretDirectoryPath;
         var psScript = Path.Combine(zapretDir, "utils", "test zapret.ps1");
         var strategies = GetAvailableStrategyNames();
@@ -65,22 +81,12 @@ public class ZapretServiceTools
             return strategies.FirstOrDefault();
         }
 
-        // Завершение ранее запущенных процессов winws
-        await Task.Run(() =>
-        {
-            try
-            {
-                foreach (var p in Process.GetProcessesByName("winws"))
-                {
-                    try { p.Kill(); p.WaitForExit(400); } catch { }
-                    finally { p.Dispose(); }
-                }
-            }
-            catch { }
-        }, ct);
+        await Task.Run(WinwsProcessHelper.KillAll);
+
+        ct.ThrowIfCancellationRequested();
 
         string testTypeChoice = isDpiChecker ? "2" : "1";
-        string psBootstrap = 
+        string psBootstrap =
             $"$script:inputs = [System.Collections.Generic.Queue[string]]@('{testTypeChoice}', '1'); " +
             "function Read-Host($prompt) { if ($script:inputs.Count -gt 0) { return $script:inputs.Dequeue() } return '1' }; " +
             "function Pause { }; " +
@@ -98,31 +104,33 @@ public class ZapretServiceTools
             StandardOutputEncoding = Encoding.UTF8
         };
 
-        _activeProcess = new Process { StartInfo = startInfo, EnableRaisingEvents = true };
-        
+        var process = new Process { StartInfo = startInfo, EnableRaisingEvents = true };
+        Interlocked.Exchange(ref _activeProcess, process);
+
         string? winnerConfig = null;
         int totalFound = strategies.Count;
 
-        _activeProcess.OutputDataReceived += (_, e) =>
+        process.OutputDataReceived += (_, e) =>
         {
             if (string.IsNullOrWhiteSpace(e.Data)) return;
-            string line = Regex.Replace(e.Data, @"\x1B\[[^@-~]*[@-~]", string.Empty).Trim();
 
-            // Ловим текущий шаг
-            var stepMatch = Regex.Match(line, @"\[(\d+)/(\d+)\]\s*([a-zA-Z0-9_\-\(\)\s\.]+)", RegexOptions.IgnoreCase);
+            string line = AnsiRegex.Replace(e.Data, string.Empty).Trim();
+
+            var stepMatch = StepRegex.Match(line);
             if (stepMatch.Success)
             {
-                int current = int.Parse(stepMatch.Groups[1].Value);
-                totalFound = int.Parse(stepMatch.Groups[2].Value);
+                if (!int.TryParse(stepMatch.Groups[1].Value, out int current)) return;
+                if (!int.TryParse(stepMatch.Groups[2].Value, out int total) || total <= 0) return;
+
+                totalFound = total;
                 string strat = Path.GetFileNameWithoutExtension(stepMatch.Groups[3].Value.Trim());
-                
-                double pct = Math.Round(((double)(current - 1) / totalFound) * 100, 1);
-                progress.Report(new TestProgressReport(strat, current, totalFound, pct));
+
+                double pct = Math.Round(((double)(current - 1) / total) * 100, 1);
+                progress.Report(new TestProgressReport(strat, current, total, pct));
                 return;
             }
 
-            // Слушаем финал теста
-            var bestMatch = Regex.Match(line, @"(?:Best\s*config|Best\s*strategy|Победитель)[:\s]+([a-zA-Z0-9_\-\(\)\s\.]+)", RegexOptions.IgnoreCase);
+            var bestMatch = BestConfigRegex.Match(line);
             if (bestMatch.Success)
             {
                 string raw = bestMatch.Groups[1].Value.Trim();
@@ -130,18 +138,27 @@ public class ZapretServiceTools
             }
         };
 
-        _activeProcess.Start();
-        _activeProcess.BeginOutputReadLine();
-        _activeProcess.BeginErrorReadLine();
-
         try
         {
-            await _activeProcess.WaitForExitAsync(ct);
+            process.Start();
+            process.BeginOutputReadLine();
+            process.BeginErrorReadLine();
+
+            try
+            {
+                await process.WaitForExitAsync(ct);
+            }
+            catch (Exception ex) when (ex is OperationCanceledException or ObjectDisposedException)
+            {
+                // ObjectDisposedException — StopBenchmark уже освободил процесс из другого потока
+                StopBenchmark();
+                return null;
+            }
         }
-        catch (OperationCanceledException)
+        finally
         {
-            StopBenchmark();
-            return null;
+            Interlocked.CompareExchange(ref _activeProcess, null, process);
+            try { process.Dispose(); } catch { /* StopBenchmark мог уже освободить */ }
         }
 
         progress.Report(new TestProgressReport("Тестирование завершено", totalFound, totalFound, 100.0));
@@ -150,39 +167,36 @@ public class ZapretServiceTools
 
     public void StopBenchmark()
     {
+        var process = Interlocked.Exchange(ref _activeProcess, null);
+
         try
         {
-            if (_activeProcess is { HasExited: false })
+            if (process is { HasExited: false })
             {
-                _activeProcess.Kill(entireProcessTree: true);
+                process.Kill(entireProcessTree: true);
+                process.WaitForExit(500);
             }
         }
-        catch { }
+        catch
+        {
+            // процесс уже завершился или нет прав
+        }
         finally
         {
-            _activeProcess?.Dispose();
-            _activeProcess = null;
-
-            try
-            {
-                foreach (var p in Process.GetProcessesByName("winws"))
-                {
-                    try { p.Kill(); } catch { }
-                    finally { p.Dispose(); }
-                }
-            }
-            catch { }
+            try { process?.Dispose(); } catch { /* ignored */ }
+            WinwsProcessHelper.KillAll();
         }
     }
-    
+
+
     // СОСТОЯНИЕ И УПРАВЛЕНИЕ ФУНКЦИЯМИ SERVICE.BAT
-    
+
     public ZapretFeaturesState GetCurrentFeaturesState()
     {
         var zapretDir = _configService.Settings?.ZapretDirectoryPath;
         if (string.IsNullOrWhiteSpace(zapretDir) || !Directory.Exists(zapretDir))
         {
-            return new ZapretFeaturesState("disabled", false, "none", "(не найден)", "(не найден)", []);
+            return new ZapretFeaturesState("disabled", false, "none", "(не найден)", "(не найден)", [], "ws-disorder");
         }
 
         try
@@ -193,14 +207,24 @@ public class ZapretServiceTools
             if (File.Exists(gameFlagFile))
             {
                 var content = File.ReadAllText(gameFlagFile).Trim().ToLowerInvariant();
-                gameMode = content switch
+                var modeMatch = Regex.Match(content, @"(?:^|\r?\n)mode=([a-z]+)");
+                if (modeMatch.Success)
                 {
-                    "all" => "all",
-                    "tcp" => "tcp",
-                    "udp" => "udp",
-                    "custom" => "custom",
-                    _ => "udp"
-                };
+                    var tcp = ReadSetting(content, "tcp", "1024-65535");
+                    var udp = ReadSetting(content, "udp", "1024-65535");
+                    gameMode = tcp == udp ? modeMatch.Groups[1].Value : "custom";
+                }
+                else
+                {
+                    gameMode = content switch
+                    {
+                        "all" => "all",
+                        "tcp" => "tcp",
+                        "udp" => "udp",
+                        "custom" => "custom",
+                        _ => "udp"
+                    };
+                }
             }
 
             // Флаг проверки обновлений
@@ -227,6 +251,16 @@ public class ZapretServiceTools
                 }
             }
 
+            // Режим YouTube WS (файл utils/youtube_ws.enabled, формат "mode=<значение>")
+            string ytWsFile = Path.Combine(zapretDir, "utils", "youtube_ws.enabled");
+            string ytWsMode = "ws-disorder";
+            if (File.Exists(ytWsFile))
+            {
+                var ytContent = File.ReadAllText(ytWsFile);
+                var ytMatch = Regex.Match(ytContent, @"(?:^|\r?\n)mode=([a-z][a-z0-9-]*)", RegexOptions.IgnoreCase);
+                if (ytMatch.Success) ytWsMode = ytMatch.Groups[1].Value.ToLowerInvariant();
+            }
+
             // Активные фейки
             var binPath = Path.Combine(zapretDir, "bin");
             var availableFakes = new List<string>();
@@ -243,8 +277,12 @@ public class ZapretServiceTools
 
                 availableFakes.AddRange(binFiles);
 
-                currentDiscordFake = GetMatchingFakeName(binPath, "ACTIVE_DISCORD_UDP.bin", availableFakes);
-                currentGameFake = GetMatchingFakeName(binPath, "ACTIVE_GAME_UDP.bin", availableFakes);
+                // Хэшируем все .bin ОДИН раз, потом ищем по словарю.
+                // Раньше SHA256 пересчитывался для каждого фейка на каждый вызов
+                // GetMatchingFakeName (2 вызова = двойной проход по всем файлам).
+                var hashToName = BuildFakeHashMap(binPath, availableFakes);
+                currentDiscordFake = GetMatchingFakeName(binPath, "ACTIVE_DISCORD_UDP.bin", hashToName);
+                currentGameFake = GetMatchingFakeName(binPath, "ACTIVE_GAME_UDP.bin", hashToName);
             }
 
             return new ZapretFeaturesState(
@@ -253,12 +291,13 @@ public class ZapretServiceTools
                 ipsetStatus,
                 currentDiscordFake,
                 currentGameFake,
-                availableFakes
+                availableFakes,
+                ytWsMode
             );
         }
         catch
         {
-            return new ZapretFeaturesState("disabled", false, "none", "(ошибка)", "(ошибка)", []);
+            return new ZapretFeaturesState("disabled", false, "none", "(ошибка)", "(ошибка)", [], "ws-disorder");
         }
     }
 
@@ -270,27 +309,93 @@ public class ZapretServiceTools
         var utilsDir = Path.Combine(zapretDir, "utils");
         Directory.CreateDirectory(utilsDir);
         var gameFlagFile = Path.Combine(utilsDir, "game_filter.enabled");
-        
-        if (string.Equals(mode, "disabled", StringComparison.OrdinalIgnoreCase))
+
+        var (tcp, udp) = GetGameFilterRanges();
+        string resolvedMode = mode.Trim().ToLowerInvariant();
+        if (resolvedMode == "custom")
         {
-            if (File.Exists(gameFlagFile))
-            {
-                File.Delete(gameFlagFile);
-            }
+            resolvedMode = "all";
         }
-        else
+        else if (resolvedMode == "tcp")
         {
-            // Записываем 'all', 'tcp', 'udp' или 'custom'
-            File.WriteAllText(gameFlagFile, mode.Trim().ToLowerInvariant());
+            udp = "12";
         }
+        else if (resolvedMode == "udp")
+        {
+            tcp = "12";
+        }
+        else if (resolvedMode == "disabled")
+        {
+            File.WriteAllText(gameFlagFile, $"mode=disabled\r\ntcp={tcp}\r\nudp={udp}\r\n");
+            return;
+        }
+
+        File.WriteAllText(gameFlagFile, $"mode={resolvedMode}\r\ntcp={tcp}\r\nudp={udp}\r\n");
     }
 
-    // Методы для работы с кастомными портами GameFilter
+    public void SetYoutubeWsMode(string mode)
+    {
+        var zapretDir = _configService.Settings?.ZapretDirectoryPath;
+        if (string.IsNullOrWhiteSpace(zapretDir) || !Directory.Exists(zapretDir)) return;
+
+        var allowed = new[] { "disabled", "ws-fake", "ws-disorder", "ws-disorder2" };
+        var resolved = mode.Trim().ToLowerInvariant();
+        if (!allowed.Contains(resolved)) return;
+
+        var utilsDir = Path.Combine(zapretDir, "utils");
+        Directory.CreateDirectory(utilsDir);
+        var file = Path.Combine(utilsDir, "youtube_ws.enabled");
+        File.WriteAllText(file, $"mode={resolved}\r\n");
+    }
+
+    public (string Tcp, string Udp) GetGameFilterRanges()
+    {
+        var zapretDir = _configService.Settings?.ZapretDirectoryPath;
+        if (string.IsNullOrWhiteSpace(zapretDir)) return ("1024-65535", "1024-65535");
+
+        var gameFlagFile = Path.Combine(zapretDir, "utils", "game_filter.enabled");
+        string tcp = "1024-65535", udp = "1024-65535";
+        if (File.Exists(gameFlagFile))
+        {
+            var content = File.ReadAllText(gameFlagFile);
+            tcp = ReadSetting(content, "tcp", "1024-65535");
+            udp = ReadSetting(content, "udp", "1024-65535");
+        }
+        return (tcp, udp);
+    }
+
+
+    private static string ReadSetting(string content, string key, string defaultValue)
+    {
+        var match = Regex.Match(content, $@"(?:^|\r?\n){Regex.Escape(key)}=([^\r\n]*)", RegexOptions.IgnoreCase);
+        var value = match.Success ? match.Groups[1].Value.Trim() : string.Empty;
+        return string.IsNullOrEmpty(value) ? defaultValue : value;
+    }
+
     public string GetCustomGameFilterPorts()
     {
         var zapretDir = _configService.Settings?.ZapretDirectoryPath;
         if (string.IsNullOrWhiteSpace(zapretDir)) return "1024-65535";
 
+        var (tcp, udp) = GetGameFilterRanges();
+        if (tcp != "1024-65535" || udp != "1024-65535")
+        {
+            return tcp == udp ? tcp : $"TCP: {tcp} / UDP: {udp}";
+        }
+
+        var portsFile = Path.Combine(zapretDir, "utils", "game_filter.ports");
+        if (File.Exists(portsFile))
+        {
+            var content = File.ReadAllText(portsFile).Trim();
+            if (!string.IsNullOrEmpty(content)) return content;
+        }
+        return "1024-65535";
+    }
+
+    public string GetCustomGameFilterPortsLegacy()
+    {
+        var zapretDir = _configService.Settings?.ZapretDirectoryPath;
+        if (string.IsNullOrWhiteSpace(zapretDir)) return "1024-65535";
         var portsFile = Path.Combine(zapretDir, "utils", "game_filter.ports");
         if (File.Exists(portsFile))
         {
@@ -307,9 +412,50 @@ public class ZapretServiceTools
 
         var utilsDir = Path.Combine(zapretDir, "utils");
         Directory.CreateDirectory(utilsDir);
-        
+
+        if (string.IsNullOrWhiteSpace(ports))
+        {
+            ports = "1024-65535";
+        }
+
+        // Новое ядро (zapret2) хранит диапазоны отдельно для TCP и UDP в game_filter.enabled.
+        var parts = ports.Split('/', 2, StringSplitOptions.TrimEntries);
+        var tcp = parts[0];
+        var udp = parts.Length > 1 ? parts[1] : tcp;
+
+        var gameFlagFile = Path.Combine(utilsDir, "game_filter.enabled");
+        var mode = "all";
+        if (File.Exists(gameFlagFile))
+        {
+            var m = Regex.Match(File.ReadAllText(gameFlagFile), @"(?:^|\r?\n)mode=([a-z]+)", RegexOptions.IgnoreCase);
+            if (m.Success) mode = m.Groups[1].Value.ToLowerInvariant();
+        }
+
+        File.WriteAllText(gameFlagFile, $"mode={mode}\r\ntcp={tcp}\r\nudp={udp}\r\n");
+
         var portsFile = Path.Combine(utilsDir, "game_filter.ports");
-        File.WriteAllText(portsFile, string.IsNullOrWhiteSpace(ports) ? "1024-65535" : ports.Trim());
+        File.WriteAllText(portsFile, ports.Trim());
+    }
+
+    public void SetCustomGameFilterPortsTcpUdp(string tcp, string udp)
+    {
+        var zapretDir = _configService.Settings?.ZapretDirectoryPath;
+        if (string.IsNullOrWhiteSpace(zapretDir)) return;
+
+        var utilsDir = Path.Combine(zapretDir, "utils");
+        Directory.CreateDirectory(utilsDir);
+
+        var gameFlagFile = Path.Combine(utilsDir, "game_filter.enabled");
+        var mode = "all";
+        if (File.Exists(gameFlagFile))
+        {
+            var m = Regex.Match(File.ReadAllText(gameFlagFile), @"(?:^|\r?\n)mode=([a-z]+)", RegexOptions.IgnoreCase);
+            if (m.Success) mode = m.Groups[1].Value.ToLowerInvariant();
+        }
+        File.WriteAllText(gameFlagFile, $"mode={mode}\r\ntcp={tcp}\r\nudp={udp}\r\n");
+
+        var portsFile = Path.Combine(utilsDir, "game_filter.ports");
+        File.WriteAllText(portsFile, tcp == udp ? tcp : $"TCP: {tcp} / UDP: {udp}");
     }
 
     public void SetAutoUpdateCheck(bool enable)
@@ -320,7 +466,7 @@ public class ZapretServiceTools
         var utilsDir = Path.Combine(zapretDir, "utils");
         Directory.CreateDirectory(utilsDir);
         var updateFlagFile = Path.Combine(utilsDir, "check_updates.enabled");
-        
+
         if (enable)
         {
             File.WriteAllText(updateFlagFile, "ENABLED");
@@ -341,7 +487,7 @@ public class ZapretServiceTools
 
         var listFile = Path.Combine(listDir, "ipset-all.txt");
         var backupFile = Path.Combine(listDir, "ipset-all.txt.backup");
-        
+
         if (targetMode == "none")
         {
             if (File.Exists(listFile) && !File.Exists(backupFile))
@@ -376,19 +522,22 @@ public class ZapretServiceTools
         try
         {
             const string hostsUrl = "https://raw.githubusercontent.com/Flowseal/zapret-discord-youtube/refs/heads/main/.service/hosts";
+
             var content = await HttpClient.GetStringAsync(hostsUrl);
             var hostsPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), "drivers", "etc", "hosts");
 
             if (!File.Exists(hostsPath)) return "Файл hosts не найден.";
 
             var currentContent = await File.ReadAllTextAsync(hostsPath);
-            var lines = content.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries);
-            if (lines.Length > 0 && currentContent.Contains(lines[0]))
+
+            // Проверяем маркер, а не первую строку удалённого файла:
+            // иначе при изменении заголовка в upstream блок дописывался бы каждый раз.
+            if (currentContent.Contains(HostsMarker, StringComparison.OrdinalIgnoreCase))
             {
                 return "Файл hosts уже содержит актуальные записи.";
             }
 
-            await File.AppendAllTextAsync(hostsPath, "\n# Zapret hosts fix\n" + content);
+            await File.AppendAllTextAsync(hostsPath, "\n" + HostsMarker + "\n" + content);
             return "Файл hosts успешно дополнен необходимыми записями!";
         }
         catch (Exception ex)
@@ -439,49 +588,55 @@ public class ZapretServiceTools
         });
     }
 
-    private static string GetMatchingFakeName(string binPath, string activeFileName, List<string> availableFakes)
+    private static Dictionary<string, string> BuildFakeHashMap(string binPath, List<string> fakes)
+    {
+        var map = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var fake in fakes)
+        {
+            var path = Path.Combine(binPath, fake);
+            try
+            {
+                using var stream = File.OpenRead(path);
+                var hash = Convert.ToHexString(SHA256.HashData(stream));
+                map[hash] = fake;
+            }
+            catch
+            {
+                // файл занят / нет доступа — пропускаем
+            }
+        }
+        return map;
+    }
+
+    private static string GetMatchingFakeName(string binPath, string activeFileName, Dictionary<string, string> hashToName)
     {
         var activePath = Path.Combine(binPath, activeFileName);
         if (!File.Exists(activePath)) return "(не установлен)";
 
         try
         {
-            using var sha256 = SHA256.Create();
-            using var activeStream = File.OpenRead(activePath);
-            var activeHash = Convert.ToHexString(sha256.ComputeHash(activeStream));
-
-            foreach (var fake in availableFakes)
-            {
-                var fakePath = Path.Combine(binPath, fake);
-                if (!File.Exists(fakePath)) continue;
-
-                using var fakeStream = File.OpenRead(fakePath);
-                var fakeHash = Convert.ToHexString(sha256.ComputeHash(fakeStream));
-
-                if (string.Equals(activeHash, fakeHash, StringComparison.OrdinalIgnoreCase))
-                {
-                    return fake;
-                }
-            }
+            using var stream = File.OpenRead(activePath);
+            var hash = Convert.ToHexString(SHA256.HashData(stream));
+            return hashToName.TryGetValue(hash, out var name) ? name : "(пользовательский)";
         }
         catch
         {
-            // ignored
+            return "(пользовательский)";
         }
-
-        return "(пользовательский)";
     }
-    
+
+
     // СИСТЕМНЫЕ СЛУЖБЫ, ДИАГНОСТИКА И КЭШ
-    
+
     public async Task<List<string>> RunDiagnosticsAsync()
     {
         var report = new List<string>();
+
+        bool bfeRunning = await CheckServiceRunningAsync("BFE");
+        report.Add(bfeRunning ? "[OK] Служба фильтрации Windows (BFE) активна" : "[!] BFE выключена! Zapret не сможет работать");
+
         await Task.Run(() =>
         {
-            bool bfeRunning = CheckServiceRunning("BFE");
-            report.Add(bfeRunning ? "[OK] Служба фильтрации Windows (BFE) активна" : "[!] BFE выключена! Zapret не сможет работать");
-
             string[] conflictingProcesses = ["AdguardSvc", "GoodbyeDPI"];
             foreach (var proc in conflictingProcesses)
             {
@@ -502,6 +657,7 @@ public class ZapretServiceTools
                     : "[Ошибка] Файл WinDivert64.sys не найден в папке bin/");
             }
         });
+
         return report;
     }
 
@@ -509,38 +665,68 @@ public class ZapretServiceTools
     {
         return await Task.Run(() =>
         {
-            try
+            bool cleaned = false;
+
+            // Гасим Discord / DiscordPTB. Каждый процесс — в своём try/catch,
+            // чтобы сбой на одном не убил всю операцию.
+            foreach (var name in new[] { "Discord", "DiscordPTB" })
             {
-                foreach (var name in new[] { "Discord", "DiscordPTB" })
+                Process[] processes;
+                try
                 {
-                    foreach (var proc in Process.GetProcessesByName(name))
-                    {
-                        try { proc.Kill(); proc.WaitForExit(800); } catch { }
-                        finally { proc.Dispose(); }
-                    }
+                    processes = Process.GetProcessesByName(name);
+                }
+                catch
+                {
+                    continue;
                 }
 
-                var appData = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
-                string[] discordFolders = [Path.Combine(appData, "discord"), Path.Combine(appData, "discordptb")];
-                string[] cacheSubFolders = ["Cache", "Code Cache", "GPUCache"];
-
-                bool cleaned = false;
-                foreach (var dFolder in discordFolders)
+                foreach (var proc in processes)
                 {
-                    if (!Directory.Exists(dFolder)) continue;
-                    foreach (var sub in cacheSubFolders)
+                    try
                     {
-                        var target = Path.Combine(dFolder, sub);
-                        if (Directory.Exists(target))
-                        {
-                            Directory.Delete(target, true);
-                            cleaned = true;
-                        }
+                        proc.Kill(entireProcessTree: true);
+                        proc.WaitForExit(800);
+                    }
+                    catch
+                    {
+                        // процесс уже вышел или нет прав
+                    }
+                    finally
+                    {
+                        proc.Dispose();
                     }
                 }
-                return cleaned;
             }
-            catch { return false; }
+
+            var appData = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
+            string[] discordFolders = [Path.Combine(appData, "discord"), Path.Combine(appData, "discordptb")];
+            string[] cacheSubFolders = ["Cache", "Code Cache", "GPUCache"];
+
+            // Чистим кэш. Один упавший подкаталог не должен обнулять cleaned,
+            // установленный для предыдущих подкаталогов.
+            foreach (var dFolder in discordFolders)
+            {
+                if (!Directory.Exists(dFolder)) continue;
+
+                foreach (var sub in cacheSubFolders)
+                {
+                    var target = Path.Combine(dFolder, sub);
+                    if (!Directory.Exists(target)) continue;
+
+                    try
+                    {
+                        Directory.Delete(target, true);
+                        cleaned = true;
+                    }
+                    catch
+                    {
+                        // файл занят — пропускаем
+                    }
+                }
+            }
+
+            return cleaned;
         });
     }
 
@@ -555,19 +741,24 @@ public class ZapretServiceTools
             const string url = "https://raw.githubusercontent.com/Flowseal/zapret-discord-youtube/refs/heads/main/.service/ipset-service.txt";
 
             var data = await HttpClient.GetStringAsync(url);
-            if (!string.IsNullOrWhiteSpace(data))
+
+            // Защита от перезаписи: если GitHub вернул HTML (rate-limit, капча, страница ошибки),
+            // не затираем рабочий ipset-all.txt мусором.
+            if (string.IsNullOrWhiteSpace(data) ||
+                data.Contains("<html", StringComparison.OrdinalIgnoreCase) ||
+                data.Contains("<!DOCTYPE", StringComparison.OrdinalIgnoreCase))
             {
-                Directory.CreateDirectory(Path.GetDirectoryName(ipsetPath)!);
-                await File.WriteAllTextAsync(ipsetPath, data);
-                return true;
+                return false;
             }
+
+            Directory.CreateDirectory(Path.GetDirectoryName(ipsetPath)!);
+            await File.WriteAllTextAsync(ipsetPath, data);
+            return true;
         }
         catch { return false; }
-
-        return false;
     }
 
-    private static bool CheckServiceRunning(string serviceName)
+    private static async Task<bool> CheckServiceRunningAsync(string serviceName)
     {
         try
         {
@@ -583,78 +774,70 @@ public class ZapretServiceTools
             using var proc = Process.Start(startInfo);
             if (proc == null) return false;
 
-            var output = proc.StandardOutput.ReadToEnd();
-            proc.WaitForExit();
+            var output = await proc.StandardOutput.ReadToEndAsync();
+            await proc.WaitForExitAsync();
             return output.Contains("RUNNING", StringComparison.OrdinalIgnoreCase);
         }
-        catch 
-        { 
-            return false; 
-        }
-    }
-    
-public async Task<bool> UpdateZapretRepositoryAsync(IProgress<string> progress)
-{
-    try
-    {
-        var zapretDir = _configService.Settings?.ZapretDirectoryPath;
-        if (string.IsNullOrWhiteSpace(zapretDir) || !Directory.Exists(zapretDir))
+        catch
         {
-            progress.Report("Путь к пачке zapret не выбран или не существует.");
             return false;
         }
+    }
 
-        progress.Report("Остановка активных процессов winws...");
+    public async Task<bool> UpdateZapretRepositoryAsync(IProgress<string> progress)
+    {
         try
         {
-            foreach (var process in Process.GetProcessesByName("winws"))
+            var zapretDir = _configService.Settings?.ZapretDirectoryPath;
+            if (string.IsNullOrWhiteSpace(zapretDir) || !Directory.Exists(zapretDir))
             {
-                process.Kill();
-                await process.WaitForExitAsync();
+                progress.Report("Путь к пачке zapret не выбран или не существует.");
+                return false;
             }
+
+            progress.Report("Остановка активных процессов winws...");
+            await Task.Run(WinwsProcessHelper.KillAll);
+
+            progress.Report("Скачивание актуальной версии с GitHub...");
+            const string url = "https://github.com/Flowseal/zapret-discord-youtube/archive/refs/heads/main.zip";
+
+            var zipBytes = await HttpClient.GetByteArrayAsync(url);
+            var tempZipPath = Path.Combine(Path.GetTempPath(), "zapret_update.zip");
+            await File.WriteAllBytesAsync(tempZipPath, zipBytes);
+
+            progress.Report("Распаковка загруженного архива...");
+            var tempExtractDir = Path.Combine(Path.GetTempPath(), "zapret_extracted");
+            if (Directory.Exists(tempExtractDir))
+            {
+                await Task.Run(() => Directory.Delete(tempExtractDir, true));
+            }
+
+            await Task.Run(() => System.IO.Compression.ZipFile.ExtractToDirectory(tempZipPath, tempExtractDir));
+
+            var extractedFolders = Directory.GetDirectories(tempExtractDir);
+            if (extractedFolders.Length == 0)
+            {
+                progress.Report("Ошибка: архив с GitHub оказался пустым.");
+                return false;
+            }
+            var sourceDir = extractedFolders[0];
+
+            progress.Report("Обновление файлов в целевой папке...");
+            await Task.Run(() => CopyDirectoryRecursive(new DirectoryInfo(sourceDir), new DirectoryInfo(zapretDir)));
+
+            try { File.Delete(tempZipPath); } catch { }
+            try { await Task.Run(() => Directory.Delete(tempExtractDir, true)); } catch { }
+
+            progress.Report("Репозиторий успешно обновлен!");
+            return true;
         }
         catch (Exception ex)
         {
-            Debug.WriteLine($"[ZapretUpdate] Warning while stopping winws: {ex.Message}");
-        }
-
-        progress.Report("Скачивание актуальной версии с GitHub...");
-        const string url = "https://github.com/Flowseal/zapret-discord-youtube/archive/refs/heads/main.zip";
-        
-        var zipBytes = await HttpClient.GetByteArrayAsync(url);
-        var tempZipPath = Path.Combine(Path.GetTempPath(), "zapret_update.zip");
-        await File.WriteAllBytesAsync(tempZipPath, zipBytes);
-
-        progress.Report("Распаковка загруженного архива...");
-        var tempExtractDir = Path.Combine(Path.GetTempPath(), "zapret_extracted");
-        if (Directory.Exists(tempExtractDir)) Directory.Delete(tempExtractDir, true);
-        
-        System.IO.Compression.ZipFile.ExtractToDirectory(tempZipPath, tempExtractDir);
-
-        var extractedFolders = Directory.GetDirectories(tempExtractDir);
-        if (extractedFolders.Length == 0)
-        {
-            progress.Report("Ошибка: архив с GitHub оказался пустым.");
+            Debug.WriteLine($"[ZapretUpdate EXCEPTION]: {ex.Message}");
+            progress.Report("Ошибка обновления: проверьте интернет-соединение или отключите VPN.");
             return false;
         }
-        var sourceDir = extractedFolders[0];
-
-        progress.Report("Обновление файлов в целевой папке...");
-        CopyDirectoryRecursive(new DirectoryInfo(sourceDir), new DirectoryInfo(zapretDir));
-
-        try { File.Delete(tempZipPath); } catch { }
-        try { Directory.Delete(tempExtractDir, true); } catch { }
-
-        progress.Report("Репозиторий успешно обновлен!");
-        return true;
     }
-    catch (Exception ex)
-    {
-        Debug.WriteLine($"[ZapretUpdate EXCEPTION]: {ex.Message}");
-        progress.Report("Ошибка обновления: проверьте интернет-соединение или отключите VPN.");
-        return false;
-    }
-}
 
     private static void CopyDirectoryRecursive(DirectoryInfo source, DirectoryInfo target)
     {
@@ -662,11 +845,13 @@ public async Task<bool> UpdateZapretRepositoryAsync(IProgress<string> progress)
         foreach (FileInfo fi in source.GetFiles())
         {
             string targetFilePath = Path.Combine(target.FullName, fi.Name);
-            // Защита пользовательских списков
+            // Защита пользовательских списков и настроек фильтров
             if (fi.Name.Equals("list-general-user.txt", StringComparison.OrdinalIgnoreCase) ||
                 fi.Name.Equals("list-exclude-user.txt", StringComparison.OrdinalIgnoreCase) ||
                 fi.Name.Equals("ipset-exclude-user.txt", StringComparison.OrdinalIgnoreCase) ||
-                fi.Name.Equals("game_filter.ports", StringComparison.OrdinalIgnoreCase))
+                fi.Name.Equals("game_filter.ports", StringComparison.OrdinalIgnoreCase) ||
+                fi.Name.Equals("youtube_ws.enabled", StringComparison.OrdinalIgnoreCase) ||
+                fi.Name.Equals("game_filter.enabled", StringComparison.OrdinalIgnoreCase))
             {
                 if (File.Exists(targetFilePath)) continue;
             }
@@ -680,11 +865,11 @@ public async Task<bool> UpdateZapretRepositoryAsync(IProgress<string> progress)
             CopyDirectoryRecursive(diSourceSubDir, nextTargetSubDir);
         }
     }
-    
+
     public string GetZapretVersion()
     {
         var zapretDir = _configService.Settings?.ZapretDirectoryPath;
-        if (string.IsNullOrWhiteSpace(zapretDir) || !Directory.Exists(zapretDir)) 
+        if (string.IsNullOrWhiteSpace(zapretDir) || !Directory.Exists(zapretDir))
             return "Текущая версия: Не найдено";
 
         try
@@ -695,9 +880,8 @@ public async Task<bool> UpdateZapretRepositoryAsync(IProgress<string> progress)
                 var content = File.ReadAllText(versionFile).Trim();
                 if (!string.IsNullOrEmpty(content))
                 {
-                    // Если строка уже начинается с 'v', не добавляем лишнюю букву
-                    string versionString = content.StartsWith("v", StringComparison.OrdinalIgnoreCase) 
-                        ? content 
+                    string versionString = content.StartsWith("v", StringComparison.OrdinalIgnoreCase)
+                        ? content
                         : $"v{content}";
 
                     return $"Текущая версия: {versionString}";

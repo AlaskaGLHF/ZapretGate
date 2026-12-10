@@ -3,48 +3,59 @@
                  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                  xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
                  Title="Требуются права администратора"
-                 Height="280"
-                 Width="480"
+                 Height="320"
+                 Width="520"
                  ResizeMode="NoResize"
                  WindowStyle="None"
                  WindowBackdropType="None"
-                 Background="#0D0D0D"
+                 Background="{DynamicResource ApplicationBackgroundBrush}"
                  WindowStartupLocation="CenterScreen">
 
-    <Border Background="#18181B"
-            BorderBrush="#27272A"
-            BorderThickness="1"
-            CornerRadius="12"
-            Margin="12"
-            Padding="24">
+    <Border Style="{StaticResource Card}" Margin="14" Padding="28,26">
         <Grid>
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="*" />
                 <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
-            
-            <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,12">
-                <ui:SymbolIcon Symbol="ShieldError24" FontSize="32" Foreground="#F59E0B" VerticalAlignment="Center" Margin="0,0,12,0" />
-                <TextBlock Text="Требуются права администратора" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center" Foreground="#FFFFFF" />
+
+            <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,18">
+                <Border Style="{StaticResource IconChip}" Width="44" Height="44"
+                        Background="{DynamicResource StatusBusySoft}"
+                        BorderBrush="{DynamicResource StatusBusy}"
+                        Margin="0,0,14,0">
+                    <ui:SymbolIcon Symbol="ShieldError24" FontSize="22"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center"
+                                   Foreground="{DynamicResource StatusBusy}" />
+                </Border>
+                <StackPanel VerticalAlignment="Center">
+                    <TextBlock Text="Требуются права администратора" FontSize="17" FontWeight="SemiBold"
+                               Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                    <TextBlock Text="ZapretGate · WinDivert" FontSize="11"
+                               Margin="0,3,0,0"
+                               Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
+                </StackPanel>
             </StackPanel>
-            
-            <TextBlock Grid.Row="1"
-                       Text="ZapretGate использует драйвер WinDivert для перехвата сетевых пакетов. Без прав администратора запуск обхода и служб невозможен.&#x0a;&#x0a;Нажмите кнопку ниже, чтобы перезапустить приложение с повышенными привилегиями."
-                       TextWrapping="Wrap"
-                       FontSize="12"
-                       LineHeight="18"
-                       Foreground="#A1A1AA"
-                       VerticalAlignment="Center" />
-            
-            <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,16,0,0">
-                <ui:Button Content="Выход" 
-                           Width="100" 
+
+            <Border Grid.Row="1" Style="{StaticResource InnerWell}" VerticalAlignment="Stretch">
+                <TextBlock Text="ZapretGate использует драйвер WinDivert для перехвата сетевых пакетов. Без прав администратора запуск обхода и служб невозможен.&#x0a;&#x0a;Нажмите кнопку ниже, чтобы перезапустить приложение с повышенными привилегиями."
+                           TextWrapping="Wrap"
+                           FontSize="12"
+                           LineHeight="19"
+                           Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+            </Border>
+
+            <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,20,0,0">
+                <ui:Button Content="Выход"
+                           Width="110"
+                           Height="36"
                            Appearance="Secondary"
-                           Margin="0,0,8,0" 
+                           Margin="0,0,10,0"
                            Click="BtnExit_Click" />
-                <ui:Button Content="Перезапустить от админа" 
-                           Appearance="Secondary" 
+                <ui:Button Content="Перезапустить от админа"
+                           Icon="{ui:SymbolIcon Symbol=ArrowClockwise24}"
+                           Height="36"
+                           Appearance="Primary"
                            Click="BtnRestart_Click" />
             </StackPanel>
         </Grid>

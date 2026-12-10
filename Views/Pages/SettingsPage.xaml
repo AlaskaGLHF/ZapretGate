@@ -5,179 +5,189 @@
       xmlns:viewModels="clr-namespace:ZapretGate.ViewModels"
       Title="Настройки"
       Background="Transparent"
+      ScrollViewer.CanContentScroll="False"
       d:DataContext="{d:DesignInstance viewModels:SettingsViewModel}"
       xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
       xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
       mc:Ignorable="d">
 
     <Grid Background="Transparent">
-        <StackPanel Margin="36,24,36,40" 
-                    HorizontalAlignment="Stretch">
-            
-            <!-- Блок расположения Zapret -->
-            <StackPanel Margin="0,0,0,24">
-                <TextBlock Text="Расположение Zapret" 
-                           FontSize="16" 
-                           FontWeight="SemiBold" 
-                           Foreground="{DynamicResource TextFillColorPrimaryBrush}"
-                           Margin="0,0,0,12" />
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
 
-                <Border Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
-                        CornerRadius="10"
-                        Padding="18,14"
-                        BorderThickness="1"
-                        BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}">
-                    <Grid>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <StackPanel Margin="0,0,16,0">
-                            <TextBlock Text="Корневой каталог" FontWeight="Medium" Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
-                            <TextBlock Text="{Binding ZapretPath}" FontSize="12" Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextTrimming="CharacterEllipsis" Margin="0,3,0,0" />
-                        </StackPanel>
-                        <ui:Button Grid.Column="1" 
-                                   Content="Обзор..." 
-                                   Command="{Binding BrowseFolderCommand}" 
-                                   VerticalAlignment="Center" />
-                    </Grid>
+        <StackPanel Grid.Row="0" Margin="32,16,28,0">
+            <TextBlock Text="Настройки" Style="{StaticResource PageTitle}" />
+            <TextBlock Text="Пути, обновления, автозапуск и оформление приложения"
+                       Style="{StaticResource PageSubtitle}" />
+        </StackPanel>
+
+        <ScrollViewer Grid.Row="1" Style="{StaticResource PageScroll}">
+            <StackPanel>
+
+                <TextBlock Text="РАСПОЛОЖЕНИЕ ZAPRET" Style="{StaticResource SectionTitle}" Margin="2,4,0,10" />
+
+                <Border Style="{StaticResource Card}">
+                    <StackPanel>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Margin="0,0,16,0" VerticalAlignment="Center">
+                                <TextBlock Text="Корневой каталог" Style="{StaticResource CardTitle}" />
+                                <TextBlock Text="{Binding ZapretPath}" FontSize="11.5"
+                                           TextTrimming="CharacterEllipsis" Margin="0,4,0,0"
+                                           Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                            </StackPanel>
+                            <ui:Button Grid.Column="1"
+                                       Content="Обзор…"
+                                       Icon="{ui:SymbolIcon Symbol=FolderOpen24}"
+                                       Appearance="Secondary"
+                                       Command="{Binding BrowseFolderCommand}"
+                                       VerticalAlignment="Center" />
+                        </Grid>
+
+                        <Border Style="{StaticResource InnerWell}" Padding="12,10" Margin="0,14,0,0">
+                            <StackPanel Orientation="Horizontal">
+                                <ui:SymbolIcon FontSize="15" VerticalAlignment="Center">
+                                    <ui:SymbolIcon.Style>
+                                        <Style TargetType="ui:SymbolIcon">
+                                            <Setter Property="Symbol" Value="Warning24" />
+                                            <Setter Property="Foreground" Value="#F59E0B" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding IsPathValid}" Value="True">
+                                                    <Setter Property="Symbol" Value="CheckmarkCircle24" />
+                                                    <Setter Property="Foreground" Value="#10B981" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </ui:SymbolIcon.Style>
+                                </ui:SymbolIcon>
+                                <TextBlock Text="{Binding PathStatusMessage}" FontSize="11.5"
+                                           TextWrapping="Wrap" Margin="8,0,0,0" VerticalAlignment="Center"
+                                           Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
                 </Border>
-                <TextBlock Text="{Binding PathStatusMessage}" FontSize="12" Foreground="{DynamicResource TextFillColorSecondaryBrush}" Margin="4,6,0,0" />
-            </StackPanel>
 
-            <!-- Блок обновления Zapret -->
-            <StackPanel Margin="0,0,0,24">
-                <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
-                    <TextBlock Text="Обновление" 
-                               FontSize="16" 
-                               FontWeight="SemiBold" 
-                               Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
-                </StackPanel>
+                <TextBlock Text="ОБНОВЛЕНИЕ КОМПОНЕНТОВ" Style="{StaticResource SectionTitle}" Margin="2,6,0,10" />
 
-                <Border Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
-                        CornerRadius="10"
-                        Padding="18,14"
-                        BorderThickness="1"
-                        BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}">
+                <Border Style="{StaticResource Card}">
                     <Grid>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
                         <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
-                            <TextBlock Text="Репозиторий zapret-discord-youtube" FontWeight="Medium" Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
-                            <TextBlock Text="{Binding ZapretVersionInfo, TargetNullValue='Версия не определена', FallbackValue='Версия не определена'}" 
-                                       FontSize="12" 
-                                       Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" 
-                                       FontWeight="SemiBold"
-                                       Margin="0,3,0,0" />
+                            <TextBlock Text="Репозиторий zapret-discord-youtube" Style="{StaticResource CardTitle}" />
+                            <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
+                                <Border Background="{DynamicResource SubtleFillColorSecondaryBrush}"
+                                        BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
+                                        BorderThickness="1" CornerRadius="5"
+                                        Padding="7,1" VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding ZapretVersionInfo, TargetNullValue='Версия не определена', FallbackValue='Версия не определена'}"
+                                               FontSize="10.5" FontWeight="SemiBold"
+                                               Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" />
+                                </Border>
+                            </StackPanel>
+                            <TextBlock Text="Активные процессы winws будут остановлены перед обновлением."
+                                       Style="{StaticResource CardHint}" />
                         </StackPanel>
-                        <ui:Button Grid.Column="1" 
-                                   Content="Обновить Zapret" 
+                        <ui:Button Grid.Column="1"
+                                   Content="Обновить"
+                                   Icon="{ui:SymbolIcon Symbol=ArrowDownload24}"
                                    Appearance="Secondary"
-                                   Command="{Binding UpdateZapretFilesCommand}" 
+                                   Command="{Binding UpdateZapretFilesCommand}"
                                    VerticalAlignment="Center" />
                     </Grid>
                 </Border>
-            </StackPanel>
-            
-            <StackPanel Margin="0,0,0,24">
-                <TextBlock Text="Режимы автозапуска" 
-                           FontSize="16" 
-                           FontWeight="SemiBold" 
-                           Foreground="{DynamicResource TextFillColorPrimaryBrush}"
-                           Margin="0,0,0,12" />
-                
-                <Border Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
-                        CornerRadius="10"
-                        Padding="18,14"
-                        BorderThickness="1"
-                        BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
-                        Margin="0,0,0,10">
-                    <Grid>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <StackPanel VerticalAlignment="Center">
-                            <TextBlock Text="Автозапуск" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
-                            <TextBlock Text="Запускать приложение ZapretGate при входе в Windows" FontSize="12" Foreground="{DynamicResource TextFillColorSecondaryBrush}" Margin="0,2,0,0" />
-                        </StackPanel>
-                        <ui:ToggleSwitch Grid.Column="1" IsChecked="{Binding IsAppAutoStart}" />
-                    </Grid>
-                </Border>
-                
-                <Border Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
-                        CornerRadius="10"
-                        Padding="18,14"
-                        BorderThickness="1"
-                        BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}">
-                    <Grid>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <StackPanel VerticalAlignment="Center">
-                            <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="Ультра-Автозапуск" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
-                            </StackPanel>
-                            <TextBlock Text="Автоматический запуск ранее выбранной стратегии вместе с приложением" FontSize="12" Foreground="{DynamicResource TextFillColorSecondaryBrush}" Margin="0,2,0,0" />
-                        </StackPanel>
-                        <ui:ToggleSwitch Grid.Column="1" IsChecked="{Binding IsAutoConnect}" />
-                    </Grid>
-                </Border>
-            </StackPanel>
-            
-            <StackPanel Margin="0,0,0,24">
-                <TextBlock Text="Оформление и тема" 
-                           FontSize="16" 
-                           FontWeight="SemiBold" 
-                           Foreground="{DynamicResource TextFillColorPrimaryBrush}"
-                           Margin="0,0,0,12" />
 
-                <Border Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
-                        CornerRadius="10"
-                        Padding="18,14"
-                        BorderThickness="1"
-                        BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}">
+                <TextBlock Text="АВТОЗАПУСК" Style="{StaticResource SectionTitle}" Margin="2,6,0,10" />
+
+                <Border Style="{StaticResource Card}" Padding="20,4">
+                    <StackPanel>
+                        <Grid MinHeight="58">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
+                                <TextBlock Text="Запускать вместе с Windows" Style="{StaticResource CardTitle}" FontSize="13" />
+                                <TextBlock Text="Приложение будет стартовать при входе в систему"
+                                           Style="{StaticResource CardHint}" Margin="0,3,0,0" />
+                            </StackPanel>
+                            <ui:ToggleSwitch Grid.Column="1" IsChecked="{Binding IsAppAutoStart}"
+                                             VerticalAlignment="Center" />
+                        </Grid>
+
+                        <Border Style="{StaticResource Divider}" Margin="0" />
+
+                        <Grid MinHeight="58">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="Ультра-автозапуск" Style="{StaticResource CardTitle}" FontSize="13" />
+                                    <Border Background="{DynamicResource StatusOnlineSoft}" CornerRadius="5"
+                                            Padding="6,0" Margin="8,0,0,0" VerticalAlignment="Center">
+                                        <TextBlock Text="AUTO" FontSize="9.5" FontWeight="Bold" Foreground="#10B981" />
+                                    </Border>
+                                </StackPanel>
+                                <TextBlock Text="Сразу включать ранее выбранную стратегию обхода"
+                                           Style="{StaticResource CardHint}" Margin="0,3,0,0" />
+                            </StackPanel>
+                            <ui:ToggleSwitch Grid.Column="1" IsChecked="{Binding IsAutoConnect}"
+                                             VerticalAlignment="Center" />
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
+                <TextBlock Text="ОФОРМЛЕНИЕ" Style="{StaticResource SectionTitle}" Margin="2,6,0,10" />
+
+                <Border Style="{StaticResource Card}">
                     <Grid>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="220" />
                         </Grid.ColumnDefinitions>
-                        <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
-                            <TextBlock Text="Стиль оформления" FontWeight="Medium" Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
-                            <TextBlock Text="Тема меняет фон приложения, карточки и акцентные элементы" FontSize="12" Foreground="{DynamicResource TextFillColorSecondaryBrush}" Margin="0,2,0,0" />
+                        <StackPanel VerticalAlignment="Center" Margin="0,0,18,0">
+                            <TextBlock Text="Стиль оформления" Style="{StaticResource CardTitle}" FontSize="13" />
+                            <TextBlock Text="Тема меняет фон, карточки, акцентные элементы и навигацию"
+                                       Style="{StaticResource CardHint}" Margin="0,3,0,0" />
                         </StackPanel>
-                        <ComboBox Grid.Column="1" 
-                                  ItemsSource="{Binding AvailableThemes}" 
-                                  SelectedItem="{Binding SelectedTheme}" 
+                        <ComboBox Grid.Column="1"
+                                  ItemsSource="{Binding AvailableThemes}"
+                                  SelectedItem="{Binding SelectedTheme}"
                                   HorizontalAlignment="Stretch"
                                   VerticalAlignment="Center" />
                     </Grid>
                 </Border>
+
+                <Border Style="{StaticResource InnerWell}" Margin="0,8,0,0">
+                    <StackPanel Orientation="Horizontal">
+                        <ui:SymbolIcon Symbol="ChatHelp24" FontSize="16" VerticalAlignment="Top" Margin="0,1,12,0"
+                                       Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
+                        <TextBlock FontSize="11.5" TextWrapping="Wrap" LineHeight="18"
+                                   Foreground="{DynamicResource TextFillColorSecondaryBrush}">
+                            <Run Text="Возникли проблемы? Перед созданием Issue в " />
+                            <Hyperlink NavigateUri="https://github.com/AlaskaGLHF/ZapretGate/issues" RequestNavigate="Hyperlink_RequestNavigate">
+                                <Run Text="репозитории ZapretGate" />
+                            </Hyperlink>
+                            <Run Text=" убедитесь, что ошибка связана с интерфейсом программы, а не со скриптами или бинарниками из репозитория " />
+                            <Hyperlink NavigateUri="https://github.com/Flowseal/zapret-discord-youtube" RequestNavigate="Hyperlink_RequestNavigate">
+                                <Run Text="Flowseal" />
+                            </Hyperlink>
+                            <Run Text="." />
+                        </TextBlock>
+                    </StackPanel>
+                </Border>
+
             </StackPanel>
-
-            <!-- Блок обратной связи -->
-            <Border Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
-                    CornerRadius="10"
-                    Padding="18,14"
-                    BorderThickness="1"
-                    BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
-                    Margin="0,8,0,0">
-                <TextBlock FontSize="13" Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" LineHeight="20">
-                    <Run Text="Возникли проблемы? Перед тем как создавать Issue в " />
-                    <Hyperlink NavigateUri="https://github.com/AlaskaGLHF/ZapretGate/issues" RequestNavigate="Hyperlink_RequestNavigate">
-                        <Run Text="репозитории ZapretGate" />
-                    </Hyperlink>
-                    <Run Text=", пожалуйста, убедитесь, что ошибка связана именно с интерфейсом программы, а не со скриптами или бинарниками из репозитория " />
-                    <Hyperlink NavigateUri="https://github.com/Flowseal/zapret-discord-youtube" RequestNavigate="Hyperlink_RequestNavigate">
-                        <Run Text="Flowseal" />
-                    </Hyperlink>
-                    <Run Text="." />
-                </TextBlock>
-            </Border>
-
-        </StackPanel>
+        </ScrollViewer>
     </Grid>
 </Page>

@@ -3,6 +3,7 @@ using Wpf.Ui.Controls;
 
 namespace ZapretGate.Models;
 
+// Модель уведомлений
 public class ToastNotification
 {
     

@@ -33,6 +33,8 @@ public partial class ServiceViewModel : ObservableObject
     [ObservableProperty] private bool _isAutoUpdateEnabled;
     
     [ObservableProperty] private string _customGamePorts = string.Empty;
+    [ObservableProperty] private string _customGamePortsTcp = string.Empty;
+    [ObservableProperty] private string _customGamePortsUdp = string.Empty;
     
     [ObservableProperty] private string _currentDiscordFake = string.Empty;
     [ObservableProperty] private string _currentGameFake = string.Empty;
@@ -77,6 +79,10 @@ public partial class ServiceViewModel : ObservableObject
         IsAutoUpdateEnabled = state.CheckUpdatesEnabled;
         CustomGamePorts = _tools.GetCustomGameFilterPorts();
 
+        var ranges = _tools.GetGameFilterRanges();
+        CustomGamePortsTcp = ranges.Tcp;
+        CustomGamePortsUdp = ranges.Udp;
+
         CurrentDiscordFake = state.ActiveDiscordFake;
         CurrentGameFake = state.ActiveGameFake;
 
@@ -110,13 +116,54 @@ public partial class ServiceViewModel : ObservableObject
     [RelayCommand]
     private void SaveCustomPorts()
     {
-        _tools.SetCustomGameFilterPorts(CustomGamePorts);
+        var tcp = string.IsNullOrWhiteSpace(CustomGamePortsTcp) ? "1024-65535" : CustomGamePortsTcp.Trim();
+        var udp = string.IsNullOrWhiteSpace(CustomGamePortsUdp) ? tcp : CustomGamePortsUdp.Trim();
+
+        if (!IsValidPortRange(tcp) || !IsValidPortRange(udp))
+        {
+            _toastService.Show(
+                "Игровой фильтр",
+                "Неверный формат диапазона. Используйте вид 1024-65535 или 27015.",
+                new SymbolIcon(SymbolRegular.Warning24),
+                timeoutSeconds: 4
+            );
+            return;
+        }
+
+        _tools.SetCustomGameFilterPortsTcpUdp(tcp, udp);
+        CustomGamePortsTcp = tcp;
+        CustomGamePortsUdp = udp;
+        CustomGamePorts = tcp == udp ? tcp : $"TCP: {tcp} / UDP: {udp}";
+
         _toastService.Show(
             "Игровой фильтр",
-            $"Кастомные порты сохранены: {CustomGamePorts}",
+            tcp == udp
+                ? $"Кастомные порты сохранены: {tcp}"
+                : $"Кастомные порты сохранены — TCP: {tcp}, UDP: {udp}",
             new SymbolIcon(SymbolRegular.Games24),
             timeoutSeconds: 3
         );
+    }
+
+    private static bool IsValidPortRange(string value)
+    {
+        if (string.IsNullOrWhiteSpace(value)) return false;
+
+        foreach (var part in value.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        {
+            var bounds = part.Split('-', StringSplitOptions.TrimEntries);
+            if (bounds.Length is < 1 or > 2) return false;
+
+            if (!int.TryParse(bounds[0], out var from) || from is < 1 or > 65535) return false;
+
+            if (bounds.Length == 2)
+            {
+                if (!int.TryParse(bounds[1], out var to) || to is < 1 or > 65535) return false;
+                if (to < from) return false;
+            }
+        }
+
+        return true;
     }
 
     [RelayCommand]

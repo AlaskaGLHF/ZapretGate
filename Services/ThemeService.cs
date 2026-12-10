@@ -268,8 +268,11 @@ public class ThemeService : IThemeService
 
     private static void SetBrush(string key, Color color)
     {
+        // ВАЖНО: кисти нельзя замораживать (Freeze) — шаблоны WPF-UI анимируют
+        // свойства кистей (например Border.BorderBrush.(SolidColorBrush.Opacity)
+        // в NavigationViewItem), а анимация замороженной кисти выбрасывает
+        // InvalidOperationException при запуске приложения.
         var brush = new SolidColorBrush(color);
-        brush.Freeze();
 
         if (Application.Current?.Resources != null)
             Application.Current.Resources[key] = brush;

@@ -10,24 +10,38 @@ public static class WindowHider
     [DllImport("user32.dll")]
     private static extern bool ShowWindow(IntPtr hWnd, int nCmdShow);
 
-    public static void HideProcessWindows(string processName)
+    public static void HideProcessWindows(params string[] processNames)
     {
-        try
+        foreach (var processName in processNames)
         {
-            var processes = Process.GetProcessesByName(processName);
+            Process[] processes;
+            try
+            {
+                processes = Process.GetProcessesByName(processName);
+            }
+            catch
+            {
+                continue;
+            }
+
             foreach (var proc in processes)
             {
-                if (proc.MainWindowHandle != IntPtr.Zero)
+                try
                 {
-                    
-                    ShowWindow(proc.MainWindowHandle, SW_HIDE);
-                    
+                    if (proc.MainWindowHandle != IntPtr.Zero)
+                    {
+                        ShowWindow(proc.MainWindowHandle, SW_HIDE);
+                    }
+                }
+                catch
+                {
+                    // ignored
+                }
+                finally
+                {
+                    proc.Dispose(); // ← обязательно, иначе утечка хэндлов
                 }
             }
-        }
-        catch
-        {
-            // ignored
         }
     }
 }

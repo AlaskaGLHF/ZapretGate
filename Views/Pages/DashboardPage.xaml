@@ -5,258 +5,248 @@
       xmlns:viewModels="clr-namespace:ZapretGate.ViewModels"
       Title="Главная"
       Background="Transparent"
+      ScrollViewer.CanContentScroll="False"
       d:DataContext="{d:DesignInstance viewModels:MainViewModel}"
       xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
       xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
       mc:Ignorable="d">
 
+    <Page.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVis" />
+        
+        <Style x:Key="LockGlyphStyle" TargetType="TextBlock">
+            <Setter Property="FontFamily" Value="Segoe MDL2 Assets" />
+            <Setter Property="Text" Value="&#xE72E;" />
+            <Setter Property="FontSize" Value="66" />
+            <Setter Property="HorizontalAlignment" Value="Center" />
+            <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsRunning}" Value="True">
+                    <Setter Property="Text" Value="&#xE785;" />
+                    <Setter Property="Foreground" Value="{StaticResource StatusOnline}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding IsStarting}" Value="True">
+                    <Setter Property="Text" Value="&#xE785;" />
+                    <Setter Property="Foreground" Value="{StaticResource StatusBusy}" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+    </Page.Resources>
+
     <Grid Background="Transparent">
-        <ScrollViewer x:Name="DashboardScrollViewer"
-                      Margin="36,16,20,16" 
-                      Padding="0,0,16,40"
-                      VerticalScrollBarVisibility="Auto" 
-                      HorizontalScrollBarVisibility="Disabled"
-                      CanContentScroll="False"
-                      Focusable="False">
-            <StackPanel VerticalAlignment="Top"
-                        HorizontalAlignment="Stretch">
-                
-                <Border Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
-                        CornerRadius="10"
-                        Padding="18,14"
-                        BorderThickness="1"
-                        BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
-                        Margin="0,0,0,10"
-                        HorizontalAlignment="Stretch">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <!-- Шапка страницы -->
+        <Grid Grid.Row="0" Margin="32,16,28,0">
+            <StackPanel VerticalAlignment="Center">
+                <TextBlock Text="Главная" Style="{StaticResource PageTitle}" />
+                <TextBlock Text="YouTube, Discord и игровые сервисы — в одном окне"
+                           Style="{StaticResource PageSubtitle}" />
+            </StackPanel>
+        </Grid>
+
+        <ScrollViewer Grid.Row="1" Style="{StaticResource PageScroll}">
+            <StackPanel>
+
+                <!-- Карточка с кнопкой-замком -->
+                <Border Style="{StaticResource Card}" Padding="26,24" Margin="0,4,0,20">
                     <Grid>
                         <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="1.2*"/>
-                            <ColumnDefinition Width="2*" MinWidth="220" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" MinWidth="200" />
                         </Grid.ColumnDefinitions>
 
-                        <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
-                            <TextBlock Text="Стратегия обхода" 
-                                       FontSize="14" 
-                                       FontWeight="SemiBold" 
-                                       Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
-                            <TextBlock Text="Активный профиль правил winws" 
-                                       FontSize="12" 
-                                       TextWrapping="Wrap"
-                                       Foreground="{DynamicResource TextFillColorSecondaryBrush}" 
-                                       Margin="0,3,0,0" />
-                        </StackPanel>
+                        <!-- Кнопка-замок -->
+                        <Button Grid.Column="0"
+                                Command="{Binding ToggleServiceCommand}"
+                                Width="220" Height="220"
+                                Cursor="Hand"
+                                BorderThickness="0"
+                                Background="Transparent"
+                                VerticalAlignment="Center"
+                                ToolTip="Включить или выключить обход">
+                            <Button.Template>
+                                <ControlTemplate TargetType="Button">
+                                    <Grid>
+                                        <!-- Свечение -->
+                                        <Ellipse x:Name="GlowRing" Margin="-12"
+                                                 Fill="{StaticResource StatusOnline}"
+                                                 Opacity="0" />
+                                        <!-- Внешнее кольцо -->
+                                        <Ellipse x:Name="Ring"
+                                                 Fill="{DynamicResource ControlFillColorSecondaryBrush}" />
+                                        <Ellipse x:Name="RingStroke"
+                                                 Stroke="{DynamicResource CardStrokeColorDefaultBrush}"
+                                                 StrokeThickness="1.5" />
+                                        <!-- Кольцо акцента -->
+                                        <Ellipse x:Name="AccentRing" Margin="6"
+                                                 Stroke="{DynamicResource TextFillColorTertiaryBrush}"
+                                                 StrokeThickness="3"
+                                                 Opacity="0.55" />
+                                        <!-- Внутреннее кольцо -->
+                                        <Ellipse Margin="20"
+                                                 Stroke="{DynamicResource CardStrokeColorDefaultBrush}"
+                                                 StrokeThickness="1" />
+                                        <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                                            <!-- Замок: закрыт когда выключено, открыт когда работает -->
+                                            <TextBlock Style="{StaticResource LockGlyphStyle}"
+                                                       VerticalAlignment="Center" />
+                                            <TextBlock x:Name="ActionText"
+                                                       Text="Включить"
+                                                       Margin="0,10,0,0"
+                                                       HorizontalAlignment="Center"
+                                                       FontSize="13"
+                                                       FontWeight="SemiBold"
+                                                       Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
+                                        </StackPanel>
+                                    </Grid>
+                                    <ControlTemplate.Triggers>
+                                        <Trigger Property="IsMouseOver" Value="True">
+                                            <Setter TargetName="GlowRing" Property="Opacity" Value="0.10" />
+                                        </Trigger>
+                                        <Trigger Property="IsPressed" Value="True">
+                                            <Setter TargetName="GlowRing" Property="Opacity" Value="0.18" />
+                                        </Trigger>
+                                        <DataTrigger Binding="{Binding IsRunning}" Value="True">
+                                            <Setter TargetName="Ring" Property="Fill" Value="#1410B981" />
+                                            <Setter TargetName="AccentRing" Property="Stroke" Value="{StaticResource StatusOnline}" />
+                                            <Setter TargetName="AccentRing" Property="Opacity" Value="1" />
+                                            <Setter TargetName="GlowRing" Property="Fill" Value="{StaticResource StatusOnline}" />
+                                            <Setter TargetName="GlowRing" Property="Opacity" Value="0.10" />
+                                            <Setter TargetName="ActionText" Property="Text" Value="Выключить" />
+                                            <Setter TargetName="ActionText" Property="Foreground" Value="{StaticResource StatusOnline}" />
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding IsStarting}" Value="True">
+                                            <Setter TargetName="Ring" Property="Fill" Value="#14F59E0B" />
+                                            <Setter TargetName="AccentRing" Property="Stroke" Value="{StaticResource StatusBusy}" />
+                                            <Setter TargetName="AccentRing" Property="Opacity" Value="1" />
+                                            <Setter TargetName="GlowRing" Property="Fill" Value="{StaticResource StatusBusy}" />
+                                            <Setter TargetName="ActionText" Property="Text" Value="Запуск…" />
+                                            <Setter TargetName="ActionText" Property="Foreground" Value="{StaticResource StatusBusy}" />
+                                        </DataTrigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </Button.Template>
+                        </Button>
 
-                        <ComboBox Grid.Column="1"
-                                  ItemsSource="{Binding Strategies}"
-                                  SelectedItem="{Binding SelectedStrategy, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                  DisplayMemberPath="DisplayTitle"
-                                  IsEnabled="{Binding CanChangeSettings}"
-                                  HorizontalAlignment="Stretch"
-                                  VerticalAlignment="Center" />
+                        <!-- Информация и выбор стратегии -->
+                        <StackPanel Grid.Column="1" Margin="30,0,0,0" VerticalAlignment="Center">
+                            <TextBlock Text="{Binding StatusDescription}"
+                                       FontSize="19" FontWeight="SemiBold" TextWrapping="Wrap"
+                                       Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+
+                            <TextBlock Text="Стратегия обхода" Style="{StaticResource FieldLabel}" Margin="0,18,0,5" />
+                            <ComboBox ItemsSource="{Binding Strategies}"
+                                      SelectedItem="{Binding SelectedStrategy, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                      DisplayMemberPath="DisplayTitle"
+                                      IsEnabled="{Binding CanChangeSettings}"
+                                      HorizontalAlignment="Stretch" />
+
+                            <!-- Время сессии -->
+                            <Border Style="{StaticResource InnerWell}" Padding="12,8" Margin="0,16,0,0"
+                                    HorizontalAlignment="Left">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="ВРЕМЯ СЕССИИ" Style="{StaticResource Caption}"
+                                               FontSize="9.5" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                    <TextBlock Text="{Binding ElapsedTime}" FontFamily="Consolas, Cascadia Mono"
+                                               FontSize="14" FontWeight="SemiBold" Margin="10,0,0,0"
+                                               VerticalAlignment="Center"
+                                               Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
                     </Grid>
                 </Border>
-                
-                <Grid Margin="0,0,0,8" HorizontalAlignment="Stretch">
+
+                <!-- Дополнительные фильтры -->
+                <TextBlock Text="Дополнительные фильтры" Style="{StaticResource SectionTitle}" Margin="2,0,0,10" />
+
+                <Grid>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="10" />
+                        <ColumnDefinition Width="14" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="14" />
                         <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
-                    
-                    <Border Grid.Column="0" 
-                            Background="{DynamicResource CardBackgroundFillColorDefaultBrush}" 
-                            BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}" 
-                            BorderThickness="1" 
-                            CornerRadius="10" 
-                            Padding="14,12"
-                            HorizontalAlignment="Stretch">
+
+                    <!-- Игровой фильтр -->
+                    <Border Grid.Column="0" Style="{StaticResource Tile}" Padding="18,16">
                         <StackPanel>
-                            <TextBlock Text="Игровой фильтр" FontWeight="SemiBold" FontSize="12" Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
-                            <TextBlock Text="Исключает игровые порты (1024-65535) для снижения пинга в играх." 
-                                       FontSize="11" Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" Margin="0,2,0,8" />
-                            
-                            <ComboBox SelectedIndex="{Binding SelectedGameFilterIndex, Mode=TwoWay}" 
+                            <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
+                                <Border Style="{StaticResource IconChip}">
+                                    <ui:SymbolIcon Symbol="Games24" FontSize="16"
+                                                   HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                   Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" />
+                                </Border>
+                                <TextBlock Text="Игровой фильтр" Style="{StaticResource CardTitle}"
+                                           VerticalAlignment="Center" Margin="10,0,0,0" />
+                            </StackPanel>
+                            <ComboBox SelectedIndex="{Binding SelectedGameFilterIndex, Mode=TwoWay}"
                                       IsEnabled="{Binding CanChangeSettings}"
                                       HorizontalAlignment="Stretch">
-                                <ComboBoxItem Content="Отключен" />
-                                <ComboBoxItem Content="TCP и UDP (Полный)" />
+                                <ComboBoxItem Content="Отключён" />
+                                <ComboBoxItem Content="TCP и UDP" />
                                 <ComboBoxItem Content="Только TCP" />
                                 <ComboBoxItem Content="Только UDP" />
-                                <ComboBoxItem Content="Кастомные порты (из Сервиса)" />
+                                <ComboBoxItem Content="Свои диапазоны" />
                             </ComboBox>
                         </StackPanel>
                     </Border>
 
-                    <Border Grid.Column="2" 
-                            Background="{DynamicResource CardBackgroundFillColorDefaultBrush}" 
-                            BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}" 
-                            BorderThickness="1" 
-                            CornerRadius="10" 
-                            Padding="14,12"
-                            HorizontalAlignment="Stretch">
+                    <!-- YouTube WS -->
+                    <Border Grid.Column="2" Style="{StaticResource Tile}" Padding="18,16">
                         <StackPanel>
-                            <TextBlock Text="Фильтрация IPSet" FontWeight="SemiBold" FontSize="12" Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
-                            <TextBlock Text="LOADED — списки; ANY — весь трафик; NONE — пропуск всех IP." 
-                                       FontSize="11" Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" Margin="0,2,0,8" />
-
-                            <ComboBox SelectedIndex="{Binding SelectedIpSetModeIndex, Mode=TwoWay}" 
+                            <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
+                                <Border Style="{StaticResource IconChip}">
+                                    <ui:SymbolIcon Symbol="PlayCircle24" FontSize="16"
+                                                   HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                   Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" />
+                                </Border>
+                                <TextBlock Text="YouTube WS" Style="{StaticResource CardTitle}"
+                                           VerticalAlignment="Center" Margin="10,0,0,0" />
+                            </StackPanel>
+                            <ComboBox SelectedIndex="{Binding SelectedYoutubeWsIndex, Mode=TwoWay}"
                                       IsEnabled="{Binding CanChangeSettings}"
                                       HorizontalAlignment="Stretch">
-                                <ComboBoxItem Content="LOADED (Активен)" />
-                                <ComboBoxItem Content="NONE (Игнорировать)" />
-                                <ComboBoxItem Content="ANY (Весь интернет)" />
+                                <ComboBoxItem Content="Отключён" />
+                                <ComboBoxItem Content="WS-Fake" />
+                                <ComboBoxItem Content="WS-Disorder" />
+                                <ComboBoxItem Content="WS-Disorder 2" />
+                            </ComboBox>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- IPSet -->
+                    <Border Grid.Column="4" Style="{StaticResource Tile}" Padding="18,16">
+                        <StackPanel>
+                            <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
+                                <Border Style="{StaticResource IconChip}">
+                                    <ui:SymbolIcon Symbol="Filter24" FontSize="16"
+                                                   HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                   Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" />
+                                </Border>
+                                <TextBlock Text="IPSet" Style="{StaticResource CardTitle}"
+                                           VerticalAlignment="Center" Margin="10,0,0,0" />
+                            </StackPanel>
+                            <ComboBox SelectedIndex="{Binding SelectedIpSetModeIndex, Mode=TwoWay}"
+                                      IsEnabled="{Binding CanChangeSettings}"
+                                      HorizontalAlignment="Stretch">
+                                <ComboBoxItem Content="По списку" />
+                                <ComboBoxItem Content="Не использовать" />
+                                <ComboBoxItem Content="Все адреса" />
                             </ComboBox>
                         </StackPanel>
                     </Border>
                 </Grid>
 
-                <Grid HorizontalAlignment="Stretch" Margin="0,8,0,0">
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="*" />
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="Auto" />
-                    </Grid.RowDefinitions>
-
-                    <Viewbox Grid.Row="0"
-                             HorizontalAlignment="Center" 
-                             VerticalAlignment="Center"
-                             Stretch="Uniform"
-                             MinHeight="120"
-                             MaxHeight="220"
-                             Margin="0,10">
-                        <Grid Width="180" Height="180">
-                            
-                            <Button Command="{Binding ToggleServiceCommand}"
-                                    Width="160"
-                                    Height="160"
-                                    Cursor="Hand"
-                                    BorderThickness="0"
-                                    Background="Transparent"
-                                    HorizontalAlignment="Center"
-                                    VerticalAlignment="Center">
-                                <Button.Template>
-                                    <ControlTemplate TargetType="Button">
-                                        <Grid>
-                                            <Border x:Name="GlowBorder"
-                                                    CornerRadius="80"
-                                                    Background="{DynamicResource AccentTextFillColorPrimaryBrush}"
-                                                    Opacity="0">
-                                                <Border.Effect>
-                                                    <DropShadowEffect BlurRadius="30"
-                                                                      ShadowDepth="0"
-                                                                      Opacity="0.8" />
-                                                </Border.Effect>
-                                            </Border>
-                                            
-                                            <Ellipse x:Name="BtnOuterRing"
-                                                     Fill="{DynamicResource CardBackgroundFillColorDefaultBrush}"
-                                                     Stroke="{DynamicResource CardStrokeColorDefaultBrush}"
-                                                     StrokeThickness="2" />
-                                            
-                                            <Ellipse x:Name="BtnInnerCore"
-                                                     Margin="10"
-                                                     Stroke="{DynamicResource CardStrokeColorDefaultBrush}"
-                                                     StrokeThickness="1">
-                                                <Ellipse.Fill>
-                                                    <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-                                                        <GradientStop Color="#1E1916" Offset="0" />
-                                                        <GradientStop Color="#120F0D" Offset="1" />
-                                                    </LinearGradientBrush>
-                                                </Ellipse.Fill>
-                                            </Ellipse>
-                                            
-                                            <ui:SymbolIcon x:Name="LockedIcon"
-                                                         Symbol="LockClosed24" 
-                                                         FontSize="54"
-                                                         Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                                                         HorizontalAlignment="Center"
-                                                         VerticalAlignment="Center"
-                                                         Visibility="Visible" />
-                                            
-                                            <ui:SymbolIcon x:Name="UnlockedIcon"
-                                                         Symbol="LockOpen24" 
-                                                         FontSize="54"
-                                                         Foreground="#34D399"
-                                                         HorizontalAlignment="Center"
-                                                         VerticalAlignment="Center"
-                                                         Visibility="Collapsed" />
-                                        </Grid>
-
-                                        <ControlTemplate.Triggers>
-                                            <Trigger Property="IsMouseOver" Value="True">
-                                                <Setter TargetName="GlowBorder" Property="Opacity" Value="0.28" />
-                                                <Setter TargetName="BtnOuterRing" Property="Stroke" Value="{DynamicResource AccentTextFillColorPrimaryBrush}" />
-                                                <Setter TargetName="LockedIcon" Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
-                                            </Trigger>
-                                            
-                                            <DataTrigger Binding="{Binding IsStarting}" Value="True">
-                                                <Setter TargetName="BtnOuterRing" Property="Stroke" Value="#F59E0B" />
-                                                <Setter TargetName="LockedIcon" Property="Foreground" Value="#FBBF24" />
-                                                <Setter TargetName="GlowBorder" Property="Background" Value="#F59E0B" />
-                                                <DataTrigger.EnterActions>
-                                                    <BeginStoryboard Name="StartingPulse">
-                                                        <Storyboard RepeatBehavior="Forever">
-                                                            <DoubleAnimation Storyboard.TargetName="GlowBorder"
-                                                                             Storyboard.TargetProperty="Opacity"
-                                                                             From="0.1" To="0.55"
-                                                                             Duration="0:0:0.55"
-                                                                             AutoReverse="True" />
-                                                        </Storyboard>
-                                                    </BeginStoryboard>
-                                                </DataTrigger.EnterActions>
-                                                <DataTrigger.ExitActions>
-                                                    <StopStoryboard BeginStoryboardName="StartingPulse" />
-                                                </DataTrigger.ExitActions>
-                                            </DataTrigger>
-                                            
-                                            <DataTrigger Binding="{Binding IsRunning}" Value="True">
-                                                <Setter TargetName="LockedIcon" Property="Visibility" Value="Collapsed" />
-                                                <Setter TargetName="UnlockedIcon" Property="Visibility" Value="Visible" />
-                                                <Setter TargetName="GlowBorder" Property="Background" Value="#10B981" />
-                                                <Setter TargetName="GlowBorder" Property="Opacity" Value="0.35" />
-                                                <Setter TargetName="BtnOuterRing" Property="Stroke" Value="#10B981" />
-                                                <Setter TargetName="BtnInnerCore" Property="Fill">
-                                                    <Setter.Value>
-                                                        <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-                                                            <GradientStop Color="#064E3B" Offset="0" />
-                                                            <GradientStop Color="#022C22" Offset="1" />
-                                                        </LinearGradientBrush>
-                                                    </Setter.Value>
-                                                </Setter>
-                                            </DataTrigger>
-                                        </ControlTemplate.Triggers>
-                                    </ControlTemplate>
-                                </Button.Template>
-                            </Button>
-                        </Grid>
-                    </Viewbox>
-                    
-                    <TextBlock Grid.Row="1"
-                               Text="{Binding StatusDescription}"
-                               Foreground="{DynamicResource TextFillColorPrimaryBrush}"
-                               FontSize="15"
-                               FontWeight="SemiBold"
-                               HorizontalAlignment="Center"
-                               TextAlignment="Center"
-                               Margin="0,4,0,0" />
-                    
-                    <TextBlock Grid.Row="2"
-                               Text="{Binding ElapsedTime}"
-                               Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}"
-                               FontSize="22"
-                               FontFamily="Consolas"
-                               FontWeight="Bold"
-                               HorizontalAlignment="Center"
-                               TextAlignment="Center"
-                               Height="30"
-                               Margin="0,4,0,0" />
-                </Grid>
-                
-                <ui:InfoBar Severity="Error"
-                            Title="Внимание"
-                            Message="{Binding ErrorMessage}"
-                            Margin="0,10,0,0"
-                            HorizontalAlignment="Stretch">
+                <!-- Ошибка запуска -->
+                <ui:InfoBar Severity="Error" Title="Не удалось запустить обход" Message="{Binding ErrorMessage}"
+                            Margin="0,16,0,0" HorizontalAlignment="Stretch" IsClosable="False">
                     <ui:InfoBar.Style>
                         <Style TargetType="ui:InfoBar">
                             <Setter Property="IsOpen" Value="True" />
@@ -271,24 +261,32 @@
                         </Style>
                     </ui:InfoBar.Style>
                 </ui:InfoBar>
+
             </StackPanel>
         </ScrollViewer>
-        
-        <Border Background="{DynamicResource ControlFillColorSecondaryBrush}"
-                BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
-                BorderThickness="1"
-                CornerRadius="4"
-                Padding="8,3"
-                HorizontalAlignment="Right"
-                VerticalAlignment="Bottom"
-                Margin="0,0,28,16"
-                IsHitTestVisible="True">
-            <TextBlock FontSize="12" Foreground="{DynamicResource TextFillColorSecondaryBrush}">
+
+        <!-- Подвал страницы: фиксированные углы вне скролла -->
+        <Grid Grid.Row="2" Margin="32,6,28,14">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+
+            <TextBlock Grid.Column="0" VerticalAlignment="Center" FontSize="11"
+                       Foreground="{DynamicResource TextFillColorTertiaryBrush}">
+                <Run Text="Основано на " />
+                <Hyperlink NavigateUri="https://github.com/Flowseal/zapret-discord-youtube" RequestNavigate="Hyperlink_RequestNavigate">
+                    <Run Text="Flowseal zapret-discord-youtube" />
+                </Hyperlink>
+            </TextBlock>
+
+            <TextBlock Grid.Column="1" VerticalAlignment="Center" FontSize="11"
+                       Foreground="{DynamicResource TextFillColorTertiaryBrush}">
                 <Run Text="Разработчик: " />
                 <Hyperlink NavigateUri="https://github.com/AlaskaGLHF" RequestNavigate="Hyperlink_RequestNavigate">
                     <Run Text="AlaskaGLHF" />
                 </Hyperlink>
             </TextBlock>
-        </Border>
+        </Grid>
     </Grid>
 </Page>

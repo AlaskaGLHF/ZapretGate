@@ -8,8 +8,8 @@
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         mc:Ignorable="d"
         Title="Подбор лучшей конфигурации"
-        Height="580" 
-        Width="500"
+        Height="600" 
+        Width="520"
         WindowStartupLocation="CenterOwner"
         WindowBackdropType="None"
         Background="{DynamicResource ApplicationBackgroundBrush}"
@@ -35,46 +35,48 @@
                 </Grid.Style>
 
                 <StackPanel HorizontalAlignment="Center">
-                    <Border Width="350" 
-                            Height="350" 
-                            CornerRadius="16" 
+                    <Border Width="330" 
+                            Height="330" 
+                            CornerRadius="20" 
                             ClipToBounds="True" 
                             HorizontalAlignment="Center"
-                            Margin="0,0,0,18">
+                            BorderThickness="1"
+                            BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
+                            Margin="0,0,0,22">
                         <Image x:Name="LoadingGifImage"
                                Stretch="UniformToFill" />
                     </Border>
 
                     <TextBlock Text="Тестирование стратегий zapret" 
-                               FontSize="17" 
+                               FontSize="18" 
                                FontWeight="SemiBold" 
                                HorizontalAlignment="Center" 
                                Foreground="{DynamicResource TextFillColorPrimaryBrush}" 
                                Margin="0,0,0,6" />
                     
                     <TextBlock Text="{Binding CurrentStrategyName, StringFormat='Анализируется: {0}'}" 
-                               FontSize="13" 
+                               FontSize="12.5" 
                                FontWeight="Medium"
                                HorizontalAlignment="Center" 
                                Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" 
-                               Margin="0,0,0,16" />
+                               Margin="0,0,0,18" />
                     
                     <ProgressBar Value="{Binding OverallProgress}" 
                                  Maximum="100" 
                                  Height="6" 
-                                 Width="380" 
+                                 Width="390" 
                                  BorderThickness="0"
                                  Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}"
-                                 Margin="0,0,0,8" />
+                                 Margin="0,0,0,10" />
                     
-                    <Grid Width="380" Margin="0,0,0,24">
+                    <Grid Width="390" Margin="0,0,0,26">
                         <TextBlock Text="{Binding StepCounterText}" 
-                                   FontSize="12" 
+                                   FontSize="11.5" 
                                    Foreground="{DynamicResource TextFillColorSecondaryBrush}" 
                                    HorizontalAlignment="Left" />
                         <TextBlock Text="{Binding ProgressPercentageText}" 
-                                   FontSize="12" 
-                                   FontWeight="Bold"
+                                   FontSize="11.5" 
+                                   FontWeight="SemiBold"
                                    Foreground="{DynamicResource TextFillColorPrimaryBrush}" 
                                    HorizontalAlignment="Right" />
                     </Grid>
@@ -83,7 +85,8 @@
                                Appearance="Secondary" 
                                Command="{Binding CancelCommand}" 
                                HorizontalAlignment="Center"
-                               Width="130" />
+                               Height="36"
+                               Width="140" />
                 </StackPanel>
             </Grid>
             
@@ -92,44 +95,49 @@
                   Visibility="{Binding IsCompleted, Converter={StaticResource BoolToVis}}">
                 
                 <StackPanel HorizontalAlignment="Center">
-                    <ui:SymbolIcon Symbol="Trophy24" 
-                                   FontSize="52" 
-                                   Foreground="#10B981" 
-                                   HorizontalAlignment="Center" 
-                                   Margin="0,0,0,14" />
+                    <Border Style="{StaticResource IconChip}" Width="72" Height="72" CornerRadius="22"
+                            HorizontalAlignment="Center" Margin="0,0,0,18"
+                            Background="{DynamicResource StatusOnlineSoft}"
+                            BorderBrush="{DynamicResource StatusOnline}">
+                        <ui:SymbolIcon Symbol="Trophy24" 
+                                       FontSize="34" 
+                                       Foreground="{DynamicResource StatusOnline}" 
+                                       HorizontalAlignment="Center" 
+                                       VerticalAlignment="Center" />
+                    </Border>
 
-                    <TextBlock Text="Тестирование успешно завершено!" 
-                               FontSize="18" 
-                               FontWeight="Bold" 
+                    <TextBlock Text="Тестирование завершено" 
+                               FontSize="19" 
+                               FontWeight="SemiBold" 
                                HorizontalAlignment="Center" 
                                Foreground="{DynamicResource TextFillColorPrimaryBrush}" 
-                               Margin="0,0,0,6" />
+                               Margin="0,0,0,7" />
 
                     <TextBlock Text="На основе анализа вашего провайдера рекомендована:" 
                                FontSize="12" 
                                TextAlignment="Center"
                                Foreground="{DynamicResource TextFillColorSecondaryBrush}" 
-                               Margin="0,0,0,18" />
+                               Margin="0,0,0,20" />
 
-                    <Border Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
-                            BorderBrush="{DynamicResource AccentTextFillColorPrimaryBrush}"
-                            BorderThickness="1.5"
-                            CornerRadius="8"
-                            Padding="20,12"
-                            Margin="0,0,0,26"
-                            MinWidth="300">
+                    <Border Style="{StaticResource InnerWell}"
+                            BorderBrush="{DynamicResource StatusOnline}"
+                            Padding="22,14"
+                            Margin="0,0,0,28"
+                            MinWidth="320">
                         <TextBlock Text="{Binding BestStrategyName}" 
                                    FontSize="16" 
-                                   FontWeight="Bold" 
+                                   FontWeight="SemiBold" 
                                    TextAlignment="Center"
-                                   Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" />
+                                   TextWrapping="Wrap"
+                                   Foreground="{DynamicResource StatusOnline}" />
                     </Border>
 
                     <ui:Button Content="Применить и закрыть" 
                                Appearance="Primary" 
                                Command="{Binding ApplyAndCloseCommand}" 
                                HorizontalAlignment="Center" 
-                               Width="220" />
+                               Height="40"
+                               Width="230" />
                 </StackPanel>
             </Grid>
         </Grid>

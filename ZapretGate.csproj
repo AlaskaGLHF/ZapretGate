@@ -8,9 +8,6 @@
         <UseWPF>true</UseWPF>
         <UseWindowsForms>true</UseWindowsForms>
         <ApplicationIcon>Resources\app.ico</ApplicationIcon>
-        <RuntimeIdentifier>win-x64</RuntimeIdentifier>
-        <SelfContained>true</SelfContained>
-        <PublishSingleFile>false</PublishSingleFile>
     </PropertyGroup>
 
     <ItemGroup>
@@ -33,9 +30,9 @@
     </ItemGroup>
 
     <ItemGroup>
-    <Resource Include="Resources\app.ico" />
-    <None Remove="Resources\loading.gif" />
-    <Resource Include="Resources\loading.gif" />
+        <Resource Include="Resources\app.ico" />
+        <None Remove="Resources\loading.gif" />
+        <Resource Include="Resources\loading.gif" />
     </ItemGroup>
 
 </Project>

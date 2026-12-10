@@ -8,19 +8,21 @@ public class StrategyDiscoveryService : IStrategyDiscoveryService
 {
     public bool ValidateZapretDirectory(string directoryPath)
     {
-        
         if (string.IsNullOrWhiteSpace(directoryPath) || !Directory.Exists(directoryPath))
         {
-            
             return false;
-            
         }
 
-        var winwsPath = Path.Combine(directoryPath, "bin", "winws.exe");
-        var winDivertPath = Path.Combine(directoryPath, "bin", "WinDivert.dll");
+        var binPath = Path.Combine(directoryPath, "bin");
+        var winDivertPath = Path.Combine(binPath, "WinDivert.dll");
 
-        return File.Exists(winwsPath) && File.Exists(winDivertPath);
+        if (!File.Exists(winDivertPath))
+        {
+            return false;
+        }
         
+        return File.Exists(Path.Combine(binPath, "winws.exe"))
+               || File.Exists(Path.Combine(binPath, "winws2.exe"));
     }
 
     public IReadOnlyList<StrategyModel> DiscoverStrategies(string directoryPath)
